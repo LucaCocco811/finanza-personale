@@ -3929,13 +3929,9 @@ function tourSteps() {
     { v: 'home', sel: '.cat-split', ic: '🍕', t: 'Dove vanno i soldi', x: 'Le spese divise per categoria. Tocca una categoria per vedere le spese e il grafico mese per mese.' },
     // Movimenti
     { v: 'tx', sel: '.addspend', ic: '✍️', t: 'Aggiungi spesa', x: 'Il tasto che userai di più: nome, importo e conto. La categoria te la propongo io, e puoi fotografare lo scontrino 📷.' },
-    { v: 'tx', sel: '.addother [data-act="new"]', ic: '💶', t: 'Entrate', x: 'Stipendio, rimborsi, soldi ricevuti: li segni da qui.' },
-    { v: 'tx', sel: '.addother [data-act="xfer"]', ic: '⇄', t: 'Sposta soldi', x: 'Ricariche, prelievi e giroconti tra i tuoi conti. Non contano come spese.' },
-    { v: 'tx', sel: '.addother [data-v="imp"]', ic: '📄', t: 'Estratto conto', x: 'Carica l\'estratto della banca: trovo le spese che hai dimenticato, senza doppioni.' },
-    { v: 'tx', sel: '.mov-list .filters', ic: '🔍', t: 'Cerca e filtra', x: 'Cerca un negozio o filtra per categoria e conto. Tocca un movimento per modificarlo.' },
+    { v: 'tx', sel: '.addother', ic: '🔁', t: 'Entrate, spostamenti ed estratto conto', x: 'Qui segni stipendio ed entrate, i soldi spostati tra i tuoi conti (ricariche, prelievi: non contano come spese) e carichi l\'estratto della banca per trovare le spese dimenticate.' },
     // Conti
-    { v: 'acct', sel: '.conti-head', ic: '🏦', t: 'Libero fino a fine mese', x: 'Il totale nei conti e quanto puoi ancora spendere, già tolte rate e spese fisse in arrivo.' },
-    { v: 'acct', sel: '.acctlist', ic: '💳', t: 'I tuoi conti', x: 'Ogni conto con il suo saldo, aggiornato da solo. Toccalo per vederne i movimenti.' },
+    { v: 'acct', sel: '.conti-head', ic: '🏦', t: 'Totale e libero fino a fine mese', x: 'Il totale è quanto hai oggi su tutti i conti. Libero fino a fine mese è quello che resta togliendo le rate e le spese fisse che devono ancora uscire questo mese.' },
     { v: 'acct', sel: '#fixedcard', ic: '🔄', t: 'Spese fisse', x: 'Abbonamenti, affitto, bollette: li aggiungi una volta e li registro da solo il giorno giusto.' },
     // Budget
     { v: 'budget', sel: '.budget-sum', ic: '🎯', t: 'Budget del mese', x: 'Quanto hai speso rispetto al budget. Posso calcolarlo da solo sulle tue abitudini.' },
