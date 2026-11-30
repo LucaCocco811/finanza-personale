@@ -1102,7 +1102,15 @@ function demoData() {
   ];
   settings.accts = [{ id: 'demo-c1', n: 'Conto corrente', t: 'cc', c: ACCT_COLORS[0], v: 3200 }, { id: 'demo-c3', n: 'Carta prepagata', t: 'card', c: ACCT_COLORS[1], v: 240 }, { id: 'demo-c2', n: 'Conto deposito', t: 'dep', c: ACCT_COLORS[2], v: 2000 }];
   settings.invs[0].pac.ac = 'demo-c1'; settings.invs[1].pac.ac = 'demo-c1';
-  settings.fixed = [{ id: 'demo-fx1', n: 'Affitto box auto', a: 60, f: 'm', from: addMonths(end, 1) + '-05', c: 'casa', ac: 'demo-c1' }];
+  const nx = addMonths(end, 1);
+  settings.fixed = [
+    { id: 'demo-fx2', n: 'Rata auto', a: 249, f: 'm', from: nx + '-10', c: 'auto', ac: 'demo-c1' },
+    { id: 'demo-fx3', n: 'Netflix', a: 13.99, f: 'm', from: nx + '-15', c: 'abbonamenti', ac: 'demo-c3' },
+    { id: 'demo-fx4', n: 'Palestra', a: 39, f: 'm', from: nx + '-01', c: 'sport', ac: 'demo-c1' },
+    { id: 'demo-fx5', n: 'Bolletta luce e gas', a: 92, f: 'b', from: nx + '-20', c: 'casa', ac: 'demo-c1' },
+    { id: 'demo-fx1', n: 'Affitto box auto', a: 60, f: 'm', from: nx + '-05', c: 'casa', ac: 'demo-c1' },
+    { id: 'demo-fx6', n: 'Assicurazione auto', a: 480, f: 'y', from: addMonths(end, 4) + '-12', c: 'auto', ac: 'demo-c1' },
+  ];
   settings.cash = 5440;
   return { settings, months };
 }
@@ -3933,7 +3941,7 @@ function tourSteps() {
     { v: 'tx', sel: '.addother', ic: '🔁', t: 'Entrate, spostamenti ed estratto conto', x: 'Qui segni stipendio ed entrate, i soldi spostati tra i tuoi conti (ricariche, prelievi: non contano come spese) e carichi l\'estratto della banca per trovare le spese dimenticate.' },
     // Conti
     { v: 'acct', sel: '.conti-head', ic: '🏦', t: 'Totale e libero fino a fine mese', x: 'Il totale è quanto hai oggi su tutti i conti. Libero fino a fine mese è quello che resta togliendo le rate e le spese fisse che devono ancora uscire questo mese.' },
-    { v: 'acct', sel: '#fixedcard', ic: '🔄', t: 'Spese fisse', x: 'Abbonamenti, affitto, bollette: li aggiungi una volta e li registro da solo il giorno giusto.' },
+    { v: 'acct', sel: '#fixedcard', ic: '🔄', t: 'Spese fisse', x: 'Abbonamenti, rata dell\'auto, bollette, palestra: li aggiungi una volta e li registro da solo il giorno giusto.' },
     // Budget
     { v: 'budget', sel: '.budget-sum', ic: '🎯', t: 'Budget del mese', x: 'Quanto hai speso rispetto al budget. Posso calcolarlo da solo sulle tue abitudini.' },
     { v: 'budget', sel: '.budget-cats', ic: '📊', t: 'Per categoria', x: 'Un limite per ogni categoria: la barra ti dice a che punto sei e ti avviso se lo superi.' },
