@@ -832,6 +832,7 @@ const Store = {
     catch (e) { this.unsub = null; }
   },
   onRemote(snap) {
+    if (typeof T !== 'undefined' && T.saved) { T.pending = snap; return; } // la guida sta mostrando l'esempio: applico dopo
     if (snap.metadata && (snap.metadata.fromCache || snap.metadata.hasPendingWrites)) return;
     let changed = false; const seen = new Set();
     for (const d of snap.docs) {
@@ -3920,7 +3921,7 @@ function tourSteps() {
   const demo = S.demo; const inv = invOn();
   const pages = [['home', 'Panoramica', 'il riassunto del mese'], ['tx', 'Movimenti', 'spese, entrate e spostamenti'], ['acct', 'Conti', 'i saldi e le spese fisse'], ['budget', 'Budget', 'quanto vuoi spendere'], ...(inv ? [['inv', 'Investimenti', 'fondi, ETF, crypto e PAC']] : [])];
   const st = [
-    { big: 1, ic: '👋', t: 'Benvenuto!', x: 'Un giro veloce per vedere come funziona l\'app. Puoi saltare quando vuoi e rivederlo da Impostazioni.', next: 'Fammi vedere', skip: 'Più tardi' },
+    { big: 1, ic: '👋', t: 'Benvenuto!', x: `Un giro veloce per vedere come funziona l'app${T.saved ? ', con dei dati di esempio così vedi tutto pieno. I tuoi dati non vengono toccati' : ''}. Puoi saltare quando vuoi e rivederlo da Impostazioni.`, next: 'Fammi vedere', skip: 'Più tardi' },
     { v: 'home', sel: 'nav.tabs', ic: '🧭', t: 'Le pagine dell\'app', x: 'Da questa barra passi da una pagina all\'altra:', list: pages },
     // Panoramica
     { v: 'home', sel: '.patrimonio', ic: '💰', t: 'Patrimonio', x: 'Tutti i tuoi soldi insieme: saldo dei conti più valore degli investimenti.' },
@@ -3941,7 +3942,9 @@ function tourSteps() {
   st.push({ v: 'home', sel: '.gear', ic: '⚙️', t: 'Impostazioni', x: `Tema, blocco con codice, backup${inv ? '' : ', sezione Investimenti'} e questa guida.` });
   st.push(demo
     ? { big: 1, ic: '🎉', t: 'Ecco tutto!', x: 'Questi erano dati di esempio. Quando vuoi, inizia con i tuoi: ci vogliono due minuti.', next: 'Inizia con i miei dati', end: 'onbstart', skip: 'Guardo ancora l\'esempio' }
-    : { big: 1, ic: '🎉', t: 'Sei pronto!', x: 'Cominciamo dalla prima spesa? Più la usi, più divento bravo a proporti le categorie giuste.', next: 'Aggiungi la prima spesa', end: 'spend', skip: 'Esploro da solo' });
+    : T.saved && Object.keys(T.saved.months || {}).some(k => (T.saved.months[k] || []).length)
+      ? { big: 1, ic: '🎉', t: 'Ecco tutto!', x: 'Fine dell\'esempio: adesso ritrovi i tuoi dati, come li avevi lasciati.', next: 'Vai ai miei dati', end: 'home', skip: 'Aggiungi una spesa', skipEnd: 'spend' }
+      : { big: 1, ic: '🎉', t: 'Sei pronto!', x: 'Fine dell\'esempio: adesso tocca ai tuoi dati. Cominciamo dalla prima spesa? Più la usi, più divento bravo a proporti le categorie giuste.', next: 'Aggiungi la prima spesa', end: 'spend', skip: 'Esploro da solo' });
   return st;
 }
 // Elementi da illuminare (anche più di uno insieme) e il riquadro che li contiene
@@ -3960,6 +3963,14 @@ const T = { on: false, i: 0, steps: [], el: null, busy: 0, dir: 1 };
 function tourStart() {
   if (T.on || S.onb || Lock.on) return;
   closeSheet();
+  T.saved = null; T.pending = null;
+  if (!S.demo) { // la guida gira sui dati di esempio (conti, spese fisse, categorie piene); i tuoi restano da parte
+    T.saved = { settings: S.settings, months: S.months, ym: S.ym, period: S.period, view: S.view };
+    const d = demoData(); S.settings = d.settings; S.months = d.months; S.demo = true; S.ym = nowYm(); S.period = 'month';
+    if (T.saved.settings && T.saved.settings.invOff) S.settings.invOff = 1;
+    S.settings.theme = T.saved.settings && T.saved.settings.theme;
+    render();
+  }
   T.on = true; T.i = 0; T.steps = tourSteps();
   const el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 't-title');
   el.innerHTML = '<div class="t-hole none"></div><div class="t-card first"></div>';
@@ -3976,18 +3987,23 @@ function tourStart() {
 function tourAct(a) {
   if (!T.on) return;
   const st = T.steps[T.i];
-  if (a === 'skip') return tourEnd();
+  if (a === 'skip') return tourEnd(st.skipEnd);
   if (a === 'prev') { if (T.i > 1) { T.i--; T.dir = -1; tourShow(); } return; }
   if (a === 'next') { if (T.i < T.steps.length - 1) { T.i++; T.dir = 1; tourShow(); } else tourEnd(st.end); }
 }
 function tourEnd(then) {
   if (!T.on) return;
   T.on = false; lsSet('fp-tour', '1');
+  if (T.saved) { // rimetto i tuoi dati
+    const sv = T.saved; T.saved = null;
+    S.settings = sv.settings; S.months = sv.months; S.demo = false; S.ym = sv.ym; S.period = sv.period;
+    const p = T.pending; T.pending = null; if (p) Store.onRemote(p);
+  }
   if (!S.demo && S.settings && !S.settings.tour) { S.settings.tour = 1; Store.saveSettings(); }
   const el = T.el; T.el = null; T.hole = null; setInert(false);
   if (el) { el.style.transition = 'opacity .25s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 260); }
   if (then === 'onbstart') { S.onb = { step: 1, accts: [], t: 'cc' }; render(); $('#main').scrollTop = 0; return; }
-  if (S.view !== (then === 'spend' ? 'tx' : 'home')) { S.view = then === 'spend' ? 'tx' : 'home'; render(); }
+  S.view = then === 'spend' ? 'tx' : 'home'; S.lastKey = null; render();
   $('#main').scrollTop = 0;
   if (then === 'spend') setTimeout(() => openSpend(null), 300);
 }
@@ -4577,7 +4593,7 @@ document.addEventListener('visibilitychange', () => {
     if (!S.demo) { autoRun(); if ((S.months[nowYm()] || []).length) S.ym = nowYm(); }
     S.lastKey = null; render();
     Store.subscribe();
-    if (/[?&](guida|tour)=1/.test(location.search) && !S.onb) { const go = () => Lock.on ? setTimeout(go, 600) : tourStart(); setTimeout(go, 700); }
+    if (!S.onb && (/[?&](guida|tour)=1/.test(location.search) || (!S.demo && !tourSeen()))) { const go = () => Lock.on ? setTimeout(go, 600) : tourStart(); setTimeout(go, 700); }
   })();
 })();
 </script>
