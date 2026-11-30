@@ -539,6 +539,11 @@ fieldset.fs legend { padding: 0; margin-bottom: 8px; }
 #tour .t-ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--accent-soft); margin-bottom: 10px; }
 #tour .t-card.big .t-ic { width: 64px; height: 64px; font-size: 32px; border-radius: 20px; margin: 4px auto 12px; }
 #tour .t-card.big { text-align: center; }
+#tour h3 .t-ic.sm { display: inline-grid; width: 30px; height: 30px; font-size: 16px; border-radius: 10px; margin: 0 10px 0 0; vertical-align: -6px; }
+#tour .t-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+#tour .t-list li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--ink-2); }
+#tour .t-list b { color: var(--ink); font-weight: 600; }
+#tour .t-list svg { width: 20px; height: 20px; flex: none; color: var(--acc-txt); }
 #tour h3 { margin: 0 0 6px; font: 800 20px/1.2 var(--font-display); letter-spacing: -.01em; }
 #tour .t-card.big h3 { font-size: 24px; }
 #tour .t-txt { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
@@ -1224,7 +1229,7 @@ function viewHome() {
     <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Mostra come tabella</summary><div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Mese</th><th>Entrate</th><th>Uscite</th><th>Investito</th><th>Resta</th></tr></thead><tbody>${tableRows || '<tr><td colspan="5">Nessun dato</td></tr>'}${totRow}</tbody></table></div></details>
   </section></div><div>
   ${alertsCard()}${analysisCard()}
-  <section class="card"><div class="card-head"><h2>Dove vanno i soldi</h2><span class="sub">tocca una categoria per i dettagli · la tacca è il budget${yr ? ` di ${mult} ${mult === 1 ? 'mese' : 'mesi'}` : ''}</span></div>
+  <section class="card cat-split"><div class="card-head"><h2>Dove vanno i soldi</h2><span class="sub">tocca una categoria per i dettagli · la tacca è il budget${yr ? ` di ${mult} ${mult === 1 ? 'mese' : 'mesi'}` : ''}</span></div>
     ${rows ? `<div class="catbars">${rows}</div>` : `<p class="empty">Nessuna uscita in questo ${yr ? 'anno' : 'mese'}.</p>`}
   </section>
   ${goalsCard()}</div></div>`;
@@ -1384,7 +1389,7 @@ function viewBudget() {
     ${autoOn ? `<label>Prova a spendere <select data-in="bcut">${[0, 5, 10, 15, 20, 25].map(v => `<option value="${v}" ${cut === v ? 'selected' : ''}>${v ? 'il ' + v + '% in meno' : 'come ora'}</option>`).join('')}</select></label><button class="btn small" data-act="brecalc">Ricalcola ora</button>` : ''}</div>
     <p class="sub" style="margin:6px 0 0">${autoOn ? (budgetProposal() ? 'Calcolo i budget da solo una volta al mese: spese fisse all\'importo esatto, il resto sulla media degli ultimi 6 mesi (senza straordinarie). Quelli che scrivi tu non li tocco mai.' : 'Il budget automatico parte quando hai almeno 2 mesi completi di dati. Quelli che scrivi tu non li tocco mai.') : 'Budget automatico spento: i budget li scegli tu.'}</p>
   </section>
-  <section class="card"><div class="card-head"><h2>Per categoria</h2><span class="sub">budget mensile in €${yr ? ' · barre sull\'anno' : ''}</span></div>${rows}</section>
+  <section class="card budget-cats"><div class="card-head"><h2>Per categoria</h2><span class="sub">budget mensile in €${yr ? ' · barre sull\'anno' : ''}</span></div>${rows}</section>
   ${catsCard()}`;
 }
 // Categorie: ognuno può rinominarle, toglierle o aggiungerne di nuove
@@ -3912,24 +3917,50 @@ function drawCatChart() {
 /* ---------- Guida al primo avvio ---------- */
 const tourSeen = () => !!((S.settings && S.settings.tour) || lsGet('fp-tour'));
 function tourSteps() {
-  const demo = S.demo;
+  const demo = S.demo; const inv = invOn();
+  const pages = [['home', 'Panoramica', 'il riassunto del mese'], ['tx', 'Movimenti', 'spese, entrate e spostamenti'], ['acct', 'Conti', 'i saldi e le spese fisse'], ['budget', 'Budget', 'quanto vuoi spendere'], ...(inv ? [['inv', 'Investimenti', 'fondi, ETF, crypto e PAC']] : [])];
   const st = [
-    { big: 1, ic: '👋', t: 'Benvenuto!', x: 'Ti faccio vedere in un minuto cosa puoi fare con l\'app. Puoi saltare quando vuoi e rivedere la guida da Impostazioni.', next: 'Fammi vedere', skip: 'Più tardi' },
-    { v: 'home', sel: '.patrimonio', ic: '💰', t: 'Tutto a colpo d\'occhio', x: 'Il patrimonio è la somma dei tuoi conti e degli investimenti. Sotto trovi entrate, uscite e quanto ti resta nel mese: con le frecce in alto cambi mese o guardi l\'anno intero.' },
-    { v: 'tx', sel: '.addspend', ic: '✍️', t: 'Segna le spese al volo', x: 'Quando paghi tocca qui: nome, importo e conto. La categoria te la propongo io, e puoi anche fotografare lo scontrino 📷.' },
-    { v: 'tx', sel: '.addother', ic: '🔁', t: 'Entrate, spostamenti ed estratto conto', x: 'Qui segni stipendio ed entrate, i soldi spostati tra conti (ricariche, prelievi) e carichi l\'estratto della banca: controllo le spese che hai dimenticato, senza doppioni.' },
-    { v: 'acct', sel: '.conti-head', ic: '🏦', t: 'I tuoi conti', x: 'Il saldo di ogni conto si aggiorna da solo. "Libero fino a fine mese" ti dice quanto puoi spendere davvero, già tolte le rate e le spese fisse in arrivo.' },
-    { v: 'acct', sel: '#fixedcard', ic: '🔄', t: 'Spese fisse automatiche', x: 'Abbonamenti, affitto, bollette: le aggiungi una volta e le registro da solo il giorno giusto, togliendole dal conto.' },
-    { v: 'budget', sel: '.budget-sum', ic: '🎯', t: 'Budget', x: 'Un tetto di spesa per ogni categoria. Posso calcolarlo da solo sulle tue abitudini e ti avviso quando stai per superarlo.' },
+    { big: 1, ic: '👋', t: 'Benvenuto!', x: 'Un giro veloce per vedere come funziona l\'app. Puoi saltare quando vuoi e rivederlo da Impostazioni.', next: 'Fammi vedere', skip: 'Più tardi' },
+    { v: 'home', sel: 'nav.tabs', ic: '🧭', t: 'Le pagine dell\'app', x: 'Da questa barra passi da una pagina all\'altra:', list: pages },
+    // Panoramica
+    { v: 'home', sel: '.patrimonio', ic: '💰', t: 'Patrimonio', x: 'Tutti i tuoi soldi insieme: saldo dei conti più valore degli investimenti.' },
+    { v: 'home', sel: '#monthnav', ic: '📅', t: 'Mese o anno', x: 'Con le frecce cambi mese. Con Mese / Anno guardi tutto l\'anno insieme.' },
+    { v: 'home', sel: '.hero .kpi.in, .hero .kpi.out', ic: '↕️', t: 'Entrate e uscite', x: 'Quanto è entrato e quanto è uscito nel periodo, con il confronto sul mese prima.' },
+    { v: 'home', sel: '.cat-split', ic: '🍕', t: 'Dove vanno i soldi', x: 'Le spese divise per categoria. Tocca una categoria per vedere le spese e il grafico mese per mese.' },
+    // Movimenti
+    { v: 'tx', sel: '.addspend', ic: '✍️', t: 'Aggiungi spesa', x: 'Il tasto che userai di più: nome, importo e conto. La categoria te la propongo io, e puoi fotografare lo scontrino 📷.' },
+    { v: 'tx', sel: '.addother [data-act="new"]', ic: '💶', t: 'Entrate', x: 'Stipendio, rimborsi, soldi ricevuti: li segni da qui.' },
+    { v: 'tx', sel: '.addother [data-act="xfer"]', ic: '⇄', t: 'Sposta soldi', x: 'Ricariche, prelievi e giroconti tra i tuoi conti. Non contano come spese.' },
+    { v: 'tx', sel: '.addother [data-v="imp"]', ic: '📄', t: 'Estratto conto', x: 'Carica l\'estratto della banca: trovo le spese che hai dimenticato, senza doppioni.' },
+    { v: 'tx', sel: '.mov-list .filters', ic: '🔍', t: 'Cerca e filtra', x: 'Cerca un negozio o filtra per categoria e conto. Tocca un movimento per modificarlo.' },
+    // Conti
+    { v: 'acct', sel: '.conti-head', ic: '🏦', t: 'Libero fino a fine mese', x: 'Il totale nei conti e quanto puoi ancora spendere, già tolte rate e spese fisse in arrivo.' },
+    { v: 'acct', sel: '.acctlist', ic: '💳', t: 'I tuoi conti', x: 'Ogni conto con il suo saldo, aggiornato da solo. Toccalo per vederne i movimenti.' },
+    { v: 'acct', sel: '#fixedcard', ic: '🔄', t: 'Spese fisse', x: 'Abbonamenti, affitto, bollette: li aggiungi una volta e li registro da solo il giorno giusto.' },
+    // Budget
+    { v: 'budget', sel: '.budget-sum', ic: '🎯', t: 'Budget del mese', x: 'Quanto hai speso rispetto al budget. Posso calcolarlo da solo sulle tue abitudini.' },
+    { v: 'budget', sel: '.budget-cats', ic: '📊', t: 'Per categoria', x: 'Un limite per ogni categoria: la barra ti dice a che punto sei e ti avviso se lo superi.' },
   ];
-  if (invOn()) st.push({ v: 'budget', sel: '.tab[data-v="inv"]', ic: '📈', t: 'Investimenti e PAC', x: 'Fondi, ETF, azioni e crypto: le rate dei PAC si registrano da sole e vedi quanto stanno rendendo.' });
-  st.push({ v: 'home', sel: '.gear', ic: '⚙️', t: 'Impostazioni', x: `Tema chiaro o scuro, blocco con codice, backup dei dati${invOn() ? '' : ' e la sezione Investimenti, da accendere se ne hai'}. Qui trovi anche questa guida.` });
+  if (inv) st.push({ v: 'inv', sel: () => $('#view .card'), ic: '📈', t: 'Investimenti', x: 'Quanto hai investito e quanto rende. Le rate dei PAC si registrano da sole.' });
+  st.push({ v: 'home', sel: '.gear', ic: '⚙️', t: 'Impostazioni', x: `Tema, blocco con codice, backup${inv ? '' : ', sezione Investimenti'} e questa guida.` });
   st.push(demo
     ? { big: 1, ic: '🎉', t: 'Ecco tutto!', x: 'Questi erano dati di esempio. Quando vuoi, inizia con i tuoi: ci vogliono due minuti.', next: 'Inizia con i miei dati', end: 'onbstart', skip: 'Guardo ancora l\'esempio' }
     : { big: 1, ic: '🎉', t: 'Sei pronto!', x: 'Cominciamo dalla prima spesa? Più la usi, più divento bravo a proporti le categorie giuste.', next: 'Aggiungi la prima spesa', end: 'spend', skip: 'Esploro da solo' });
   return st;
 }
-const T = { on: false, i: 0, steps: [], el: null, busy: 0 };
+// Elementi da illuminare (anche più di uno insieme) e il riquadro che li contiene
+function tourTargets(st) {
+  if (!st || st.big) return [];
+  const els = typeof st.sel === 'function' ? [st.sel()].filter(Boolean) : [...document.querySelectorAll(st.sel)];
+  return els.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+}
+function tourRect(els) {
+  if (!els.length) return null;
+  const rs = els.map(e => e.getBoundingClientRect());
+  const top = Math.min(...rs.map(r => r.top)), left = Math.min(...rs.map(r => r.left));
+  return { top, left, bottom: Math.max(...rs.map(r => r.bottom)), right: Math.max(...rs.map(r => r.right)), width: Math.max(...rs.map(r => r.right)) - left, height: Math.max(...rs.map(r => r.bottom)) - top };
+}
+const T = { on: false, i: 0, steps: [], el: null, busy: 0, dir: 1 };
 function tourStart() {
   if (T.on || S.onb || Lock.on) return;
   closeSheet();
@@ -3950,8 +3981,8 @@ function tourAct(a) {
   if (!T.on) return;
   const st = T.steps[T.i];
   if (a === 'skip') return tourEnd();
-  if (a === 'prev') { if (T.i > 0) { T.i--; tourShow(); } return; }
-  if (a === 'next') { if (T.i < T.steps.length - 1) { T.i++; tourShow(); } else tourEnd(st.end); }
+  if (a === 'prev') { if (T.i > 1) { T.i--; T.dir = -1; tourShow(); } return; }
+  if (a === 'next') { if (T.i < T.steps.length - 1) { T.i++; T.dir = 1; tourShow(); } else tourEnd(st.end); }
 }
 function tourEnd(then) {
   if (!T.on) return;
@@ -3965,40 +3996,49 @@ function tourEnd(then) {
   if (then === 'spend') setTimeout(() => openSpend(null), 300);
 }
 async function tourShow(first) {
-  const my = ++T.busy; const st = T.steps[T.i]; const el = T.el; if (!el) return;
-  const card = el.querySelector('.t-card'), hole = el.querySelector('.t-hole');
-  let target = null;
+  const my = ++T.busy; let st = T.steps[T.i]; const el = T.el; if (!el) return;
+  const card = el.querySelector('.t-card');
+  let targets = [];
   if (!st.big) {
     if (st.v && S.view !== st.v) { S.view = st.v; S.acctOpen = null; S.filterCat = ''; render(); $('#main').scrollTop = 0; }
-    target = $(st.sel);
-    if (target && $('#main').contains(target)) {
-      const m = $('#main'), mr = m.getBoundingClientRect(), r = target.getBoundingClientRect();
+    targets = tourTargets(st);
+    if (!targets.length) { // qui non c'è (es. nessun conto ancora): passo al successivo
+      const j = T.i + T.dir; if (j >= 1 && j < T.steps.length) { T.i = j; return tourShow(first); }
+      T.dir = 1; T.i = T.steps.length - 1; return tourShow(first);
+    }
+    const m = $('#main'); const inMain = targets.every(t => m.contains(t));
+    if (inMain) {
+      const mr = m.getBoundingClientRect(), r = tourRect(targets);
       const want = r.height > m.clientHeight * 0.5 ? m.scrollTop + r.top - mr.top - 16 : m.scrollTop + r.top - mr.top - (m.clientHeight - r.height) / 3;
-      m.scrollTo({ top: Math.max(0, want), behavior: reduceMotion() ? 'auto' : 'smooth' });
-      // aspetto che lo scorrimento sia finito, così il riquadro illuminato cade nel punto giusto
-      await new Promise(res => { let last = -1, same = 0; const t0 = Date.now(); const tick = () => { const y = m.scrollTop; same = y === last ? same + 1 : 0; last = y; if (same >= 3 || Date.now() - t0 > 1200) res(); else requestAnimationFrame(tick); }; setTimeout(tick, 60); });
-      if (my !== T.busy || !T.on) return;
+      const goal = Math.max(0, Math.min(m.scrollHeight - m.clientHeight, want));
+      if (Math.abs(goal - m.scrollTop) > 2) {
+        m.scrollTo({ top: goal, behavior: reduceMotion() ? 'auto' : 'smooth' });
+        // aspetto che lo scorrimento sia finito, così il riquadro illuminato cade nel punto giusto
+        await new Promise(res => { let last = -1, same = 0; const t0 = Date.now(); const tick = () => { const y = m.scrollTop; same = y === last ? same + 1 : 0; last = y; if (same >= 3 || Date.now() - t0 > 1200) res(); else requestAnimationFrame(tick); }; setTimeout(tick, 60); });
+        if (my !== T.busy || !T.on) return;
+      }
     }
   }
   const n = T.steps.length, k = T.i;
-  const spot = !st.big;
   card.className = 't-card' + (st.big ? ' big' : '') + (first ? ' first' : ' swap');
   card.innerHTML = `<div class="t-top"><span class="t-step">${st.big ? (k ? 'Fine della guida' : 'Guida') : `${k} di ${n - 2}`}</span>${st.big ? '' : '<button class="t-skip" data-t="skip">Salta</button>'}</div>
     ${st.big && !k ? '' : `<div class="t-bar"><i style="width:${(k / (n - 1) * 100).toFixed(1)}%"></i></div>`}
-    <div class="t-body"><div class="t-ic" aria-hidden="true">${st.ic}</div><h3 id="t-title">${esc(st.t)}</h3><p class="t-txt">${esc(st.x)}</p>
+    <div class="t-body">${st.big ? `<div class="t-ic" aria-hidden="true">${st.ic}</div>` : ''}<h3 id="t-title">${st.big ? '' : `<span class="t-ic sm" aria-hidden="true">${st.ic}</span>`}${esc(st.t)}</h3><p class="t-txt">${esc(st.x)}</p>
+    ${st.list ? `<ul class="t-list">${st.list.map(([id, l, d]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg><span><b>${esc(l)}</b> · ${esc(d)}</span></li>`).join('')}</ul>` : ''}
     <div class="t-btns">${st.big ? `<button class="btn ghost" data-t="skip">${esc(st.skip)}</button>` : `<button class="btn ghost" data-t="prev" ${k <= 1 ? 'style="visibility:hidden"' : ''}>‹ Indietro</button>`}
     <button class="btn primary" data-t="next">${esc(st.next || (k === n - 2 ? 'Fine' : 'Avanti ›'))}</button></div>
-    ${spot && k === 1 ? '<p class="t-hint">Puoi anche scorrere col dito o toccare la parte illuminata</p>' : ''}</div>`;
-  tourPlace(target);
+    ${k === 1 ? '<p class="t-hint">Puoi anche scorrere col dito o toccare la parte illuminata</p>' : ''}</div>`;
+  tourPlace(targets);
   setTimeout(() => { const b = card.querySelector('[data-t="next"]'); if (b && T.on) b.focus({ preventScroll: true }); }, 60);
 }
-function tourPlace(target) {
+function tourPlace(targets) {
   const el = T.el; if (!el) return;
   const card = el.querySelector('.t-card'), hole = el.querySelector('.t-hole');
   const vw = window.innerWidth, vh = window.innerHeight; const cw = Math.min(380, vw - 24);
   let h = null;
-  if (target) {
-    const r = target.getBoundingClientRect(); const pad = 8;
+  const r = tourRect(targets || []);
+  if (r) {
+    const pad = 8;
     let y = r.top - pad, hh = r.height + pad * 2;
     const maxH = vh * 0.42; if (hh > maxH) hh = maxH;
     h = { x: Math.max(6, r.left - pad), y: Math.max(6, y), w: Math.min(vw - 12, r.width + pad * 2), h: hh };
@@ -4020,7 +4060,7 @@ function tourPlace(target) {
   }
   card.style.top = Math.round(top) + 'px'; card.style.left = Math.round(left) + 'px';
 }
-window.addEventListener('resize', () => { if (T.on) { const st = T.steps[T.i]; tourPlace(st.big ? null : $(st.sel)); } });
+window.addEventListener('resize', () => { if (T.on) tourPlace(tourTargets(T.steps[T.i])); });
 document.addEventListener('keydown', e => { if (!T.on) return; if (e.key === 'Escape') { e.stopPropagation(); tourAct('skip'); } else if (e.key === 'ArrowRight') tourAct('next'); else if (e.key === 'ArrowLeft') tourAct('prev'); }, true);
 
 /* ---------- Blocco con codice ---------- */
