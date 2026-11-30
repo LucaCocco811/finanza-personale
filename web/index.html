@@ -212,6 +212,20 @@ button.chip.tag { border: 0; padding: 5px 11px; }
 .sharebox #sp-shf { display: flex; flex-direction: column; gap: 10px; }
 .sharebox #sp-shf[hidden] { display: none; }
 .sharebox #sp-shinfo b { color: var(--ink); }
+.qrow { display: flex; gap: 8px; align-items: center; }
+.qrow input { flex: 1; min-width: 0; }
+.qcam { flex: none; width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-2); font-size: 20px; cursor: pointer; }
+.quick { gap: 6px !important; padding: 8px !important; }
+.ghostwrap { position: relative; display: block; }
+.ghostwrap input { position: relative; z-index: 1; background: transparent; width: 100%; padding-right: 48px; }
+.ghostwrap::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: var(--surface-2); }
+.nghost { position: absolute; inset: 0; z-index: 2; pointer-events: none; white-space: pre; overflow: hidden; color: var(--ink-3); display: flex; align-items: center; }
+.nghost .gt { color: transparent; }
+.gacc { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 3; width: 36px; height: 34px; border-radius: 10px; border: 0; background: var(--accent-soft); color: var(--acc-txt); font-size: 17px; font-weight: 700; cursor: pointer; }
+.spopts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -2px; }
+.opt { border: 1px dashed var(--line-2); background: none; color: var(--ink-2); border-radius: 999px; padding: 5px 11px; font: 600 12.5px var(--font-body); cursor: pointer; min-height: 32px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt.on { border-style: solid; border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); color: var(--acc-txt); }
+#sp-shbox[hidden], #sp-tgbox[hidden] { display: none; }
 .quick { padding: 12px; border-radius: 16px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .quick input { font-weight: 600; }
 .qpv { margin: 0; min-height: 1em; } .qpv:empty { display: none; } .qpv b { color: var(--ink); } .qpv .warn { color: var(--todo); }
@@ -1690,7 +1704,8 @@ function defaultPayAcct() {
   const main = accts.find(a => a.t === 'cc') || accts.find(a => a.t === 'card') || accts[0];
   return main ? main.id : 'cash';
 }
-const payChips = sel => acctChips(sel, 'spacct');
+// Nella spesa il conto si sceglie da una tendina (più compatto)
+const payChips = sel => `<select id="sp-acs" aria-label="Pagato con">${(S.settings.accts || []).map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.n)}</option>`).join('')}<option value="cash" ${sel === 'cash' ? 'selected' : ''}>${hasCashAcct() ? 'Nessun conto' : 'Contanti'}</option></select>`;
 function nameList(filter) { return [...new Set(allTx().filter(filter).map(x => x.s))].slice(-80); }
 function sheet(id, inner, labelId) {
   $('#overlay').innerHTML = `<div class="sheet-bg" data-act="close"><div class="sheet" ${id ? `id="${id}"` : ''} role="dialog" aria-modal="true" aria-labelledby="${labelId}" data-stop>${inner}</div></div>`;
@@ -1710,7 +1725,7 @@ function openEdit(id) {
   const names = nameList(x => x.m && x.a > 0);
   sheet('', `<h2 id="sh-t">${isNew ? 'Nuovo movimento' : 'Modifica movimento'}</h2>
     <div class="pseg" role="group" aria-label="Tipo di movimento" style="align-self:flex-start"><button type="button" data-act="edsign" data-v="1" aria-pressed="${S.ed.sign > 0}">Entrata</button><button type="button" data-act="edsign" data-v="-1" aria-pressed="${S.ed.sign < 0}">Uscita</button></div>
-    <label class="f">Nome<input type="text" id="e-s" value="${esc(t.s)}" placeholder="Stipendio, rimborso, regalo…" autocomplete="off" list="e-names"></label>
+    <label class="f">Nome<input type="text" id="e-s" value="${esc(t.s)}" placeholder="Stipendio, rimborso, regalo…" autocomplete="off"></label>
     <datalist id="e-names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="grid2"><label class="f">Importo €<input type="text" inputmode="decimal" id="e-a" value="${isNew ? '' : String(Math.abs(t.a)).replace('.', ',')}" placeholder="0,00"></label><label class="f">Data<input type="date" id="e-d" value="${esc(t.d)}"></label></div>
     <label class="f"><span>Categoria<span class="sughint" id="e-hint"></span></span><select id="e-c">${catOptions(t.c)}</select></label>
@@ -1829,22 +1844,21 @@ function openSpend(id) {
   S.sp = { acct: isNew ? defaultPayAcct() : (t.ac && acctById(t.ac) ? t.ac : 'cash'), touched: !isNew, isNew };
   const names = nameList(x => x.m && x.a < 0 && !x.tr && !x.auto);
   sheet('', `<h2 id="sp-t">${isNew ? 'Nuova spesa' : 'Modifica spesa'}</h2>
-    ${isNew ? `<div class="quick"><label class="f"><span>⚡ Scrivi veloce <span class="sub">· nome, importo, conto, data</span></span><input type="text" id="sp-q" placeholder="es. pizza 12 satispay ieri" autocomplete="off" autocapitalize="off" enterkeyhint="done"></label><p class="sub qpv" id="sp-qpv"></p></div>` : ''}
-    ${isNew ? '<button type="button" class="btn small rcpt" data-act="receipt">📷 Leggi da una foto dello scontrino</button>' : ''}
+    ${isNew ? `<div class="quick"><div class="qrow"><label class="sr" for="sp-q">Scrivi veloce</label><input type="text" id="sp-q" placeholder="⚡ Scrivi veloce: pizza 12 satispay" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="qcam" data-act="receipt" aria-label="Leggi da una foto dello scontrino" title="Foto dello scontrino">📷</button></div><p class="sub qpv" id="sp-qpv"></p></div>` : ''}
     <p class="spnote" id="sp-note" hidden></p>
-    <label class="f">Nome<input type="text" id="sp-n" value="${esc(t.s)}" placeholder="Bar Centrale" autocomplete="off" list="sp-names"></label>
-    <datalist id="sp-names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <label class="f"><span>Nome</span><span class="ghostwrap"><input type="text" id="sp-n" value="${esc(t.s)}" placeholder="Bar Centrale" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"><span class="nghost" id="sp-ghost" aria-hidden="true"></span><button type="button" class="gacc" id="sp-gacc" data-act="ghostok" hidden aria-label="Completa il nome">↵</button></span></label>
     <div class="grid2"><label class="f">Importo €<input type="text" inputmode="decimal" id="sp-a" value="${isNew ? '' : String(Math.abs(t.a)).replace('.', ',')}" placeholder="3,20"></label><label class="f">Data<input type="date" id="sp-d" value="${esc(t.d)}"></label></div>
-    <label class="f"><span>Categoria<span class="sughint" id="sp-hint"></span></span><select id="sp-c">${catOptions(t.c)}</select></label>
-    <div class="f"><span>Pagato con</span><div class="paychips" id="sp-pay">${payChips(S.sp.acct)}</div></div>
+    <div class="grid2"><label class="f"><span>Categoria<span class="sughint" id="sp-hint"></span></span><select id="sp-c">${catOptions(t.c)}</select></label><label class="f"><span>Pagato con</span><span id="sp-pay">${payChips(S.sp.acct)}</span></label></div>
+    <div class="spopts" role="group" aria-label="Altre opzioni"><button type="button" class="opt" data-act="spopt" data-v="sh" id="op-sh">👥 Dividi</button><button type="button" class="opt" data-act="spopt" data-v="tg" id="op-tg">#&nbsp;Etichetta</button><button type="button" class="opt" data-act="spopt" data-v="dt" id="op-dt">🧾 730</button></div>
     ${shareFields(t)}
     ${extraFields('sp', t)}
     ${isNew ? feeBoxHtml('sp') : `<label class="f">Tipo di spesa<select id="sp-x"><option value="0">Normale</option><option value="1" ${t.ex === 1 ? 'selected' : ''}>Straordinaria (una tantum)</option><option value="2" ${t.ex === 2 ? 'selected' : ''}>Annuale (bollo, assicurazione…)</option></select></label>`}
     ${t.v ? `<p class="sub" style="margin:0"><span class="vchk">✓</span> Verificato con estratto conto: ${esc(t.v.s)}</p>` : ''}
     <div class="btnrow" style="justify-content:space-between"><span class="btnrow"><button class="btn primary" data-act="spsave" data-v="${t.id}" data-new="${isNew ? 1 : ''}">Salva</button><button class="btn ghost" data-act="close">Annulla</button></span>
     ${isNew ? '' : `<button class="btn ghost danger" data-act="del" data-v="${t.id}">Elimina</button>`}</div>`, 'sp-t');
-  $('#sp-c').addEventListener('change', () => { S.sp.touched = true; $('#sp-hint').textContent = ''; spFeeRefresh(); dtAuto('sp'); });
-  shareCalc();
+  $('#sp-c').addEventListener('change', () => { S.sp.touched = true; $('#sp-hint').textContent = ''; spFeeRefresh(); dtAuto('sp'); spOptsSync(); });
+  S.sp.names = spNameRank(); ghostSetup();
+  shareCalc(); spOptsSync();
   setTimeout(() => $(isNew ? '#sp-n' : '#sp-a').focus(), 30);
 }
 // Mentre scrivi il nome propone la categoria guardando le spese passate
@@ -1898,17 +1912,57 @@ function tagList() {
   return Object.values(by).sort((a, b) => b.d1.localeCompare(a.d1));
 }
 function extraFields(px, t) {
-  const tags = tagList(); const recent = tags.slice(0, 3);
-  return `<div class="xtra">
-    <label class="f"><span>Etichetta <span class="sub">· facoltativa, per eventi e viaggi</span></span><input type="text" id="${px}-tg" value="${esc(t.tg || '')}" placeholder="es. Croazia 2026, Festa…" autocomplete="off" list="${px}-tgl" maxlength="40"></label>
-    <datalist id="${px}-tgl">${tags.map(x => `<option value="${esc(x.n)}">`).join('')}</datalist>
-    ${recent.length ? `<div class="tgchips">${recent.map(x => `<button type="button" class="chip tag" data-act="tgpick" data-px="${px}" data-v="${esc(x.n)}">#${esc(x.n)}</button>`).join('')}</div>` : ''}
-    <label class="check"><input type="checkbox" id="${px}-dt" ${isDt(t) || (t.dt === undefined && !t.a && dtCats().includes(t.c)) ? 'checked' : ''} ${'dt' in t ? 'data-touched="1"' : ''}><span>🧾 <b>Detraibile nel 730</b> · farmacia, visite, ticket…</span></label>
+  const tags = tagList(); const recent = tags.slice(0, 4); const compact = px === 'sp';
+  const dtOn = isDt(t) || (t.dt === undefined && !t.a && dtCats().includes(t.c));
+  const tagBox = `<label class="f"><span>Etichetta <span class="sub">· per eventi e viaggi</span></span><input type="text" id="${px}-tg" value="${esc(t.tg || '')}" placeholder="es. Croazia 2026, Festa…" autocomplete="off" autocorrect="off" maxlength="40"></label>
+    ${recent.length ? `<div class="tgchips">${recent.map(x => `<button type="button" class="chip tag" data-act="tgpick" data-px="${px}" data-v="${esc(x.n)}">#${esc(x.n)}</button>`).join('')}</div>` : ''}`;
+  if (compact) return `<div class="xtra" id="sp-tgbox" ${t.tg ? '' : 'hidden'}>${tagBox}</div><input type="checkbox" class="sr" id="sp-dt" ${dtOn ? 'checked' : ''} ${'dt' in t ? 'data-touched="1"' : ''} tabindex="-1" aria-hidden="true">`;
+  return `<div class="xtra">${tagBox}
+    <label class="check"><input type="checkbox" id="${px}-dt" ${dtOn ? 'checked' : ''} ${'dt' in t ? 'data-touched="1"' : ''}><span>🧾 <b>Detraibile nel 730</b> · farmacia, visite, ticket…</span></label>
   </div>`;
+}
+// Bottoncini piccoli della spesa: Dividi, Etichetta, 730
+function spOptsSync() {
+  const set = (id, on) => { const b = $('#' + id); if (b) { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', String(!!on)); } };
+  set('op-sh', ($('#sp-sh') || {}).checked); set('op-dt', ($('#sp-dt') || {}).checked);
+  const tb = $('#sp-tgbox'); set('op-tg', tb && (!tb.hidden || ($('#sp-tg') || {}).value));
+  const tgv = (($('#sp-tg') || {}).value || '').trim(); const ob = $('#op-tg'); if (ob) ob.innerHTML = tgv ? '#&nbsp;' + esc(tgv.length > 14 ? tgv.slice(0, 13) + '…' : tgv) : '#&nbsp;Etichetta';
+}
+function spOpt(v) {
+  const sh = $('.sheet'); if (sh) sh.dataset.dirty = '1';
+  if (v === 'sh') { const cb = $('#sp-sh'); cb.checked = !cb.checked; shareCalc(); if (cb.checked) setTimeout(() => { const p = $('#sp-shp'); if (p) p.focus(); }, 30); }
+  else if (v === 'tg') { const b = $('#sp-tgbox'); const i = $('#sp-tg'); if (b.hidden) { b.hidden = false; setTimeout(() => i.focus(), 30); } else if (!i.value.trim()) b.hidden = true; else i.focus(); }
+  else if (v === 'dt') { const cb = $('#sp-dt'); cb.checked = !cb.checked; cb.dataset.touched = '1'; toast(cb.checked ? 'Segnata come detraibile nel 730' : 'Non detraibile', true); }
+  spOptsSync();
+}
+// Nome: mentre scrivi ti suggerisco come continuare, in grigio, in base alle spese passate
+function spNameRank() {
+  const by = {}; allTx().forEach(x => { if (!x.m || !(x.a < 0) || x.tr || x.auto || !x.s) return; const k = x.s.toLowerCase(); const r = by[k] = by[k] || { n: x.s, c: 0, d: '' }; r.c++; if (x.d > r.d) { r.d = x.d; r.n = x.s; } });
+  return Object.values(by).sort((a, b) => b.c - a.c || b.d.localeCompare(a.d)).map(r => r.n);
+}
+function ghostSetup() {
+  const inp = $('#sp-n'), g = $('#sp-ghost'); if (!inp || !g) return;
+  const cs = getComputedStyle(inp);
+  ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'paddingLeft', 'paddingTop', 'paddingBottom', 'borderLeftWidth', 'borderTopWidth', 'lineHeight'].forEach(k => g.style[k] = cs[k]);
+  g.style.borderStyle = 'solid'; g.style.borderColor = 'transparent'; g.style.borderRightWidth = '0'; g.style.borderBottomWidth = cs.borderBottomWidth;
+}
+function ghostUpdate() {
+  const inp = $('#sp-n'), g = $('#sp-ghost'), b = $('#sp-gacc'); if (!inp || !g || !S.sp) return;
+  const v = inp.value; S.sp.ghost = '';
+  if (v.trim().length >= 2 && inp.selectionStart === v.length) {
+    const lv = v.toLowerCase(); const hit = (S.sp.names || []).find(n => n.length > v.length && n.toLowerCase().startsWith(lv));
+    if (hit) S.sp.ghost = hit;
+  }
+  g.innerHTML = S.sp.ghost ? `<span class="gt">${esc(v)}</span>${esc(S.sp.ghost.slice(v.length))}` : ''; b.hidden = !S.sp.ghost;
+}
+function ghostAccept() {
+  const inp = $('#sp-n'); if (!inp || !S.sp || !S.sp.ghost) return false;
+  inp.value = S.sp.ghost; S.sp.ghost = ''; ghostUpdate(); spSuggest(); spFeeRefresh(); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); return true;
 }
 function dtAuto(px) {
   const cb = $('#' + px + '-dt'); const sel = $('#' + px + '-c'); if (!cb || !sel || cb.dataset.touched) return;
   cb.checked = dtCats().includes(sel.value);
+  if (px === 'sp') spOptsSync();
 }
 function extraSave(px, t) {
   const tg = (($('#' + px + '-tg') || {}).value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -2148,11 +2202,11 @@ function openShortcutHelp() {
 const shNames = () => [...new Set(allTx().flatMap(t => t.sh && Array.isArray(t.sh.p) ? t.sh.p.map(p => p.n) : []))].filter(Boolean).slice(-60);
 function shareFields(t) {
   const sh = t.sh && Array.isArray(t.sh.p) ? t.sh : null; const paid = sh ? sh.p.filter(p => p.r && p.r !== 'x').length : 0;
-  return `<div class="sharebox"><label class="check"><input type="checkbox" id="sp-sh" ${sh ? 'checked' : ''}><span>👥 <b>Divisa con altri</b> · hai pagato tu anche per qualcuno</span></label>
+  return `<div class="sharebox" id="sp-shbox" ${sh ? '' : 'hidden'}><input type="checkbox" class="sr" id="sp-sh" ${sh ? 'checked' : ''} tabindex="-1" aria-hidden="true"><p class="sub" style="margin:0">👥 <b>Divisa con altri</b>: hai pagato tu anche per qualcuno</p>
     <div id="sp-shf" ${sh ? '' : 'hidden'}>
       <div class="grid2"><label class="f">In quanti eravate (te compreso)<input type="number" inputmode="numeric" min="2" max="40" id="sp-shn" value="${sh ? sh.p.length + 1 : 2}"></label><label class="f">La tua parte €<input type="text" inputmode="decimal" id="sp-shme" value="${sh ? String(sh.me).replace('.', ',') : ''}" ${sh ? 'data-touched="1"' : ''} placeholder="0,00"></label></div>
-      <label class="f">Chi te li deve restituire<input type="text" id="sp-shp" value="${sh ? esc(sh.p.map(p => p.n).join(', ')) : ''}" placeholder="Marco, Giulia… (separati da virgola)" autocomplete="off" list="sh-names"></label>
-      <datalist id="sh-names">${shNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <label class="f">Chi te li deve restituire<input type="text" id="sp-shp" value="${sh ? esc(sh.p.map(p => p.n).join(', ')) : ''}" placeholder="Marco, Giulia… (separati da virgola)" autocomplete="off" autocorrect="off"></label>
+      ${shNames().length ? `<div class="tgchips">${shNames().slice(-6).reverse().map(n => `<button type="button" class="chip" data-act="shpick" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       <p class="sub" id="sp-shinfo" style="margin:0"></p>${paid ? `<p class="sub" style="margin:4px 0 0">${paid === 1 ? 'Una quota è già stata restituita' : paid + ' quote sono già state restituite'}: se cambi i nomi la tengo buona per chi ha lo stesso nome.</p>` : ''}
     </div></div>`;
 }
@@ -2168,7 +2222,7 @@ function sharePlan() {
   return { tot, n, me: round2(me), rest, p };
 }
 function shareCalc() {
-  const box = $('#sp-shf'); if (!box) return; const on = $('#sp-sh').checked; box.hidden = !on;
+  const box = $('#sp-shf'); if (!box) return; const on = $('#sp-sh').checked; box.hidden = !on; const wrap = $('#sp-shbox'); if (wrap) wrap.hidden = !on;
   const pl = sharePlan(); const info = $('#sp-shinfo'); const meIn = $('#sp-shme');
   if (!on) return; if (!pl) { info.textContent = 'Scrivi l\'importo totale che hai pagato.'; return; }
   if (meIn && !meIn.dataset.touched) meIn.value = String(pl.me).replace('.', ',');
@@ -4944,7 +4998,7 @@ document.addEventListener('click', e => {
     case 'clearfilters': S.filterCat = ''; S.filterAcct = ''; S.search = ''; S.filterTag = ''; S.filterDt = false; render(); break;
     case 'filtertag': S.filterTag = v; S.filterCat = ''; S.filterDt = false; S.searchAll = true; S.view = 'tx'; render(); $('#main').scrollTop = 0; break;
     case 'tagsall': S.tagsAll = true; render(); break;
-    case 'tgpick': { const i = $('#' + el.dataset.px + '-tg'); if (i) { i.value = v; const sh = i.closest('.sheet'); if (sh) sh.dataset.dirty = '1'; } break; }
+    case 'tgpick': { const i = $('#' + el.dataset.px + '-tg'); if (i) { i.value = v; const sh = i.closest('.sheet'); if (sh) sh.dataset.dirty = '1'; spOptsSync(); } break; }
     case 'dtxls': exportDt(); break;
     case 'dtshow': S.filterDt = true; S.filterTag = ''; S.filterCat = ''; S.searchAll = true; S.view = 'tx'; render(); $('#main').scrollTop = 0; break;
     case 'dtcat': { const on = dtCats().slice(); const i = on.indexOf(v); if (i >= 0) on.splice(i, 1); else on.push(v); S.settings.dtCats = on; Store.saveSettings(); render(); break; }
@@ -5031,6 +5085,9 @@ document.addEventListener('click', e => {
     case 'vinfo': { const t = allTx().find(x => x.id === v); if (t && t.v) toast(`Verificato con estratto conto${isDate(t.v.d) ? ' (' + new Date(t.v.d + 'T12:00').toLocaleDateString('it-IT') + ')' : ''}: ${t.v.s}`); break; }
     case 'close': closeSheet(); break;
     case 'debtopen': openDebt(v); break;
+    case 'spopt': spOpt(v); break;
+    case 'ghostok': ghostAccept(); break;
+    case 'shpick': { const i = $('#sp-shp'); if (!i) break; const cur = i.value.split(',').map(x => x.trim()).filter(Boolean); if (!cur.some(x => norm(x) === norm(v))) cur.push(v); i.value = cur.join(', '); shareCalc(); break; }
     case 'recap': openRecap(v); break;
     case 'recapgo': closeSheet(); S.ym = v; S.period = 'month'; S.view = 'home'; render(); $('#main').scrollTop = 0; break;
     case 'schelp': closeSheet(); setTimeout(openShortcutHelp, 200); break;
@@ -5077,6 +5134,8 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'f-isin') { const c = isinCheck(el.value); const box = $('#f-isincheck'); if (box) box.innerHTML = c.empty ? 'Lo trovi nell\'app della banca o nel KID. Per le crypto lascialo vuoto.' : isinBadge(el.value) + (c.ok ? isinLinks(c.s) : ''); return; }
   if (el.id === 'sp-q') { quickApply(); return; }
+  if (el.id === 'sp-n') ghostUpdate();
+  if (el.id === 'sp-tg') spOptsSync();
   if (el.id === 'sp-n' || el.id === 'sp-a') { spSuggest(); spFeeRefresh(); shareCalc(); return; }
   if (el.id === 'sp-shme') { el.dataset.touched = el.value.trim() ? '1' : ''; shareCalc(); return; }
   if (el.id === 'sp-shn' || el.id === 'sp-shp') { shareCalc(); return; }
@@ -5088,6 +5147,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (/^(sp|e)-dt$/.test(el.id)) { el.dataset.touched = '1'; return; }
+  if (el.id === 'sp-acs') { if (S.sp) { S.sp.acct = el.value; spFeeRefresh(); } return; }
   if (el.id === 'sp-sh') { shareCalc(); if (el.checked) setTimeout(() => { const p = $('#sp-shp'); if (p) p.focus(); }, 30); return; }
   if (el.id === 'f-pf') { const b = $('#f-pgbox'); if (b) b.hidden = !['m', 'q'].includes(el.value); return; }
   const k = el.dataset.in; if (!k) return;
@@ -5130,8 +5190,10 @@ document.addEventListener('dragenter', e => { if (!hasFiles(e) || S.onb) return;
 document.addEventListener('dragover', e => { if (!hasFiles(e) || S.onb) return; e.preventDefault(); });
 document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) dropOn(false); });
 document.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragN = 0; dropOn(false); if (S.onb) return; const fs = [...e.dataTransfer.files]; if (!fs.length) return; if (fs.length > 1 && fs.every(f => /^image\//.test(f.type))) handleImages(fs); else handleFile(fs[0]); });
+document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a && a.id === 'sp-n') ghostUpdate(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'sp-q') { e.preventDefault(); e.target.blur(); return; }
+  if (e.target && e.target.id === 'sp-n' && S.sp && S.sp.ghost && (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'Enter')) { e.preventDefault(); ghostAccept(); return; }
   if (Lock.on) { if (/^[0-9]$/.test(e.key)) { e.preventDefault(); lockKey(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); lockDel(); } return; }
   if (e.key === 'Escape' && $('#overlay').innerHTML) closeSheet();
 });
