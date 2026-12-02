@@ -420,6 +420,10 @@ fieldset.fs { border: 0; padding: 0; margin: 0; display: flex; flex-direction: c
 fieldset.fs legend { padding: 0; margin-bottom: 8px; }
 .ln { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
 .rl { cursor: pointer; }
+.sbask { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); font-weight: 600; font-size: 14px; }
+.sbrow { display: flex; }
+.sbform { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.sbform[hidden] { display: none; }
 .pacbadge { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; }
 
 /* ---------- Conti ---------- */
@@ -3416,7 +3420,7 @@ function openInv(id) {
     if (!c.versato) facts.push('Manca quanto hai investito: completalo in “Modifica dati”.');
     if (inv.ter != null && inv.ter !== '') facts.push(+inv.ter > 0 ? `Costi annui circa ${eur0((c.value || 0) * inv.ter / 100)} (${pctFmt.format(+inv.ter)}% del valore, dal KID): sono già compresi nel valore.` : 'Nessun costo annuo di gestione.');
     const nOk = m.rows.filter(r => r.ok).length;
-    const rates = m.rows.slice().reverse().map(r => `<div><span>${fmtD(r.d)}${r.k === 'buy' ? ' · iniziale' : r.k === 'op' ? ' · ' + esc(r.n || 'extra') : ''}</span><span class="rr">${eur(r.a)}${r.ok ? ' <span class="chip good" title="Trovato in un estratto conto">✓</span>' : ' <span class="chip cat" title="Non ancora visto in un estratto conto">?</span>'}${r.k === 'op' ? ` <button class="linkbtn plain" data-act="delop" data-v="${esc(inv.id)}" data-i="${r.i}">togli</button>` : ''}</span></div>`).join('');
+    const rates = m.rows.slice().reverse().map(r => `<div><span>${fmtD(r.d)}${r.k === 'buy' ? ' · iniziale' : r.k === 'op' ? ' · ' + (r.n === 'Saveback' ? '🎁 ' : '') + esc(r.n || 'extra') : ''}</span><span class="rr">${eur(r.a)}${r.ok ? ' <span class="chip good" title="Trovato in un estratto conto">✓</span>' : ' <span class="chip cat" title="Non ancora visto in un estratto conto">?</span>'}${r.k === 'op' ? ` <button class="linkbtn plain" data-act="delop" data-v="${esc(inv.id)}" data-i="${r.i}">togli</button>` : ''}</span></div>`).join('');
     const rateA = inv.modo === 'pac' && inv.pac ? +inv.pac.a : 0;
     const extra = m.extra.map(t => { const like = rateA && Math.abs(Math.abs(t.a) - rateA) <= Math.max(1, rateA * 0.05); return `<div class="xrow"><span>${fmtD(t.d)} · ${esc(t.s)} · <b class="ink">${eur(t.a)}</b></span>${like ? '<span class="sub">Sembra una rata del PAC: se è così controlla la data della prima rata invece di aggiungerla.</span>' : ''}<span class="btnrow"><button class="btn small" data-act="xadd" data-v="${esc(inv.id)}" data-t="${esc(t.id)}">${t.a < 0 ? 'Aggiungi ai versamenti' : 'Conta come rimborso'}</button><button class="btn small ghost" data-act="xign" data-v="${esc(inv.id)}" data-t="${esc(t.id)}">Ignora</button></span></div>`; }).join('');
     let pacBox = '';
@@ -3424,7 +3428,14 @@ function openInv(id) {
       const ac = acctById(inv.pac.ac); const nx = pacNext(inv); const stop = isDate(inv.pac.to) && inv.pac.to <= todayStr();
       pacBox = `<div class="pacbadge"><span><b>${esc(invPacLabel(inv))}</b><br><span class="sub">${ac ? `Le rate escono da ${esc(ac.n)} e le registro da sole` : 'Nessun conto collegato: scegline uno in “Modifica dati” per scalare le rate in automatico'}${nx && !stop ? ` · prossima rata ${esc(fmtDs(nx.d))}` : ''}</span></span>${stop ? '' : `<button class="btn small" data-act="pacpause" data-v="${esc(inv.id)}">${pacPaused(inv) ? 'Riprendi il PAC' : 'Metti in pausa'}</button>`}</div>`;
     }
-    body = `${pacBox}<div class="isinline">${inv.isin ? `<span class="isin">${esc(inv.isin)}</span>` : ''}${inv.sym ? `<span class="isin">${esc(inv.sym)}</span>` : ''}<span>${esc([inv.str, invPacLabel(inv), inv.dove].filter(Boolean).join(' · '))}</span></div>
+    const mNow = nowYm(); const sbHas = (inv.ops || []).some(o => o && o.n === 'Saveback' && String(o.d).startsWith(mNow));
+    const sbAsk = inv.pac && inv.pac.sb && !sbHas && inv.pac.sbx !== mNow;
+    const sbBox = `${sbAsk ? `<div class="sbask"><span>🎁 È arrivato il Saveback di ${esc(monthLabel(mNow, { month: 'long' }))}?</span><span class="btnrow"><button class="btn small primary" data-act="sbadd">Inseriscilo</button><button class="btn small ghost" data-act="sbno" data-v="${esc(inv.id)}" aria-label="Non ora">✕</button></span></div>` : ''}
+      <div class="sbrow"><button class="btn small" data-act="sbadd">🎁 + Saveback</button></div>
+      <div class="sbform" id="sbform" hidden><b>Saveback ricevuto</b><div class="grid2"><label class="f">Importo €<input type="text" inputmode="decimal" id="sb-a" placeholder="2,40"></label><label class="f">Data<input type="date" id="sb-d" value="${todayStr()}" max="${todayStr()}"></label></div>
+      <p class="sub" style="margin:0">Lo aggiungo all'investimento senza toglierlo da nessun conto: sono soldi regalati da Trade Republic.</p>
+      <div class="btnrow"><button class="btn small primary" data-act="sbsave" data-v="${esc(inv.id)}">Salva</button><button class="btn small ghost" data-act="sbcancel">Annulla</button></div></div>`;
+    body = `${pacBox}${sbBox}<div class="isinline">${inv.isin ? `<span class="isin">${esc(inv.isin)}</span>` : ''}${inv.sym ? `<span class="isin">${esc(inv.sym)}</span>` : ''}<span>${esc([inv.str, invPacLabel(inv), inv.dove].filter(Boolean).join(' · '))}</span></div>
     <div class="stat4">
       <div><span class="k">Versato</span><span class="v">${c.versato > 0 ? eurV(c.versato) : '—'}</span></div>
       <div><span class="k">Valore oggi</span><span class="v">${c.value != null ? eurV(c.value) : '—'}</span></div>
@@ -3474,6 +3485,7 @@ function invForm(inv, isNew, open) {
         <label class="f" id="f-pgbox" ${f === 'm' || f === 'q' ? '' : 'hidden'}>Giorno del mese<input type="number" inputmode="numeric" min="1" max="31" id="f-pg" value="${p.g || ''}"></label>
         <label class="f">Fino al (se l'hai fermato)<input type="date" id="f-pto" value="${esc(p.to || '')}"></label>
       </div>
+      <label class="check"><input type="checkbox" id="f-psb" ${p.sb ? 'checked' : ''}><span>🎁 Ricevo il Saveback (ti ricordo di inserirlo a inizio mese)</span></label>
       <label class="f">Da quale conto escono i soldi<select id="f-pac"><option value="">Nessuno: non scalare le rate</option>${(S.settings.accts || []).map(a => `<option value="${esc(a.id)}" ${a.id === p.ac ? 'selected' : ''}>${esc(a.n)}</option>`).join('')}</select></label>
       <p class="sub" style="margin:0">Con un conto scelto, a ogni scadenza registro la rata da sola: la tolgo dal conto e la aggiungo all'investimento, senza contarla come spesa.${p.ac && isDate(p.acFrom) ? ` Attivo dal ${esc(fmtD(p.acFrom))}.` : ' Parto dalla prossima rata.'} Se il giorno cade di sabato, domenica o in un festivo la conto il primo giorno lavorativo dopo, come fa la banca.</p>
     </fieldset>
@@ -3537,6 +3549,7 @@ function saveInv(id) {
     if (pac.f === 'm' || pac.f === 'q') pac.g = Math.max(1, Math.min(31, parseInt(val('f-pg'), 10) || +from.slice(8, 10)));
     if (isDate(to)) pac.to = to;
     ['pz', 'skip'].forEach(k => { if (Array.isArray(old[k]) && old[k].length) pac[k] = old[k]; });
+    if ($('#f-psb') && $('#f-psb').checked) pac.sb = 1; if (old.sbx) pac.sbx = old.sbx;
     const ac = val('f-pac');
     if (ac && acctById(ac)) { pac.ac = ac; pac.acFrom = old.ac && isDate(old.acFrom) ? old.acFrom : addDays(todayStr(), 1); }
   }
@@ -5066,6 +5079,16 @@ document.addEventListener('click', e => {
     case 'impforce': { S.imp.force = S.imp.force || {}; S.imp.same = S.imp.same || {}; if (S.imp.force[v]) delete S.imp.force[v]; else { S.imp.force[v] = true; delete S.imp.same[v]; } render(); break; }
     case 'impsame': { S.imp.force = S.imp.force || {}; S.imp.same = S.imp.same || {}; if (S.imp.same[v]) delete S.imp.same[v]; else { S.imp.same[v] = true; delete S.imp.force[v]; } render(); break; }
     case 'invopen': openInv(v); break;
+    case 'sbadd': { const f = $('#sbform'); if (f) { f.hidden = false; const a = $('#sb-a'); setTimeout(() => { f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); a.focus(); }, 30); } break; }
+    case 'sbcancel': { const f = $('#sbform'); if (f) f.hidden = true; break; }
+    case 'sbno': { const inv = S.settings.invs.find(x => x.id === v); if (inv && inv.pac) { inv.pac.sbx = nowYm(); Store.saveSettings(); openInv(v); } break; }
+    case 'sbsave': {
+      const inv = S.settings.invs.find(x => x.id === v); if (!inv) break;
+      const a = round2(Math.abs(num($('#sb-a').value))), d = $('#sb-d').value;
+      if (!(a > 0)) { toast('Scrivi l\'importo del Saveback.'); break; } if (!isDate(d)) { toast('Controlla la data.'); break; }
+      inv.ops = Array.isArray(inv.ops) ? inv.ops : []; inv.ops.push({ d, a, n: 'Saveback' });
+      Store.saveSettings(); render(); openInv(v); toast(`Saveback di ${eur(a)} aggiunto a ${inv.n}`, true); break;
+    }
     case 'invsave': saveInv(v); break;
     case 'invdel': deleteInv(v, el); break;
     case 'fmodo': setFormMode(v); break;
