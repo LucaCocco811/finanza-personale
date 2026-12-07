@@ -231,6 +231,12 @@ button.chip.tag { border: 0; padding: 5px 11px; }
 .qpv { margin: 0; min-height: 1em; } .qpv:empty { display: none; } .qpv b { color: var(--ink); } .qpv .warn { color: var(--todo); }
 .tgchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .debtrow, .tagrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; background: none; border-radius: 12px; cursor: pointer; text-align: left; font-family: inherit; color: var(--ink); }
+.debtrow b.neg, .dbit b.neg { color: var(--out); }
+.dbbal { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px; border-radius: 16px; background: var(--good-soft); color: var(--good); font-weight: 600; }
+.dbbal b { font: 800 28px var(--font-display); font-variant-numeric: tabular-nums; }
+.dbbal.neg { background: var(--crit-soft); color: var(--crit); } .dbbal.zero { background: var(--surface-2); color: var(--ink-2); }
+.pbbox { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.pbbox[hidden] { display: none; }
 .debtrow:hover, .tagrow:hover { background: var(--surface-2); }
 .debtrow .av, .tagrow .tg { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 800 16px var(--font-display); background: color-mix(in srgb, #8a78f0 18%, transparent); color: #a596ff; }
 .tagrow .tg { border-radius: 12px; background: color-mix(in srgb, #4c9be8 16%, transparent); color: #6cb2f5; }
@@ -239,6 +245,7 @@ button.chip.tag { border: 0; padding: 5px 11px; }
 .debtrow b, .tagrow b { font: 700 16px var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .card-head .big { font-size: 22px; }
 .dbit { align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.dbit { display: flex; justify-content: space-between; gap: 12px; }
 .dbit > span { flex: 1; } .dbit b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .catrow.static { cursor: default; } .catrow.static:hover { background: none; }
 .taghead .big { color: var(--ink); }
@@ -1190,7 +1197,7 @@ function demoData() {
   add(end, 2, -489, 'PAGAMENTO POS MEDIAWORLD TELEVISORE');
   // Esempi delle funzioni: una cena divisa, un weekend con l'etichetta
   const cena = add(addMonths(end, -1), 23, -96, 'PAGAMENTO POS OSTERIA DEL BORGO');
-  if (cena) cena.sh = { me: 24, p: [{ n: 'Marco', a: 24 }, { n: 'Giulia', a: 24 }, { n: 'Luca', a: 24, r: 'x0' }] };
+  if (cena) { cena.sh = { me: 24, p: [{ n: 'Marco', a: 24 }, { n: 'Giulia', a: 24 }, { n: 'Luca', a: 24 }] }; const rd = cena.d.slice(0, 8) + '25'; (months[ymOf(rd)] = months[ymOf(rd)] || []).push({ id: uid(), d: rd, a: 24, s: 'Rimborso da Luca', c: 'rimborsi', m: 1, h: uid(), ac: 'demo-c1', k: 'Conto corrente', rbp: 'Luca' }); }
   const lago = [add(addMonths(end, -1), 6, -62, 'PAGAMENTO POS HOTEL BELVEDERE GARDA'), add(addMonths(end, -1), 6, -48.5, 'PAGAMENTO POS RISTORANTE LA DARSENA'), add(addMonths(end, -1), 7, -18, 'PAGAMENTO POS GELATERIA DEL PORTO'), add(addMonths(end, -1), 7, -41, 'PAGAMENTO POS ENILIVE SIRMIONE')];
   lago.forEach(t => { if (t) t.tg = 'Weekend sul Garda'; });
   const settings = defaultSettings();
@@ -1317,7 +1324,7 @@ function viewHome() {
     <button class="kpi inv" data-act="tab" data-v="inv" ${invOn() ? '' : 'hidden'}><span class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 9.5 12.5l3.5 3.5L20 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Investiti</span><span class="v" data-count="${st.inv}" data-k="h-inv">${eur0(st.inv)}</span><span class="d">${invTot ? 'valore totale ' + eur0(invTot) : (yr ? 'in quest\'anno' : 'questo mese')}</span></button>
     ${goalTile}
     ${!yr && S.ym === nowYm() ? `<div class="hero-fc">${forecastLine(monthForecast(), true)}</div>` : ''}
-    <div class="hero-foot"><span>Ti restano <b>${eur0(left)}</b></span>${rate === null ? '' : `<span>Risparmio <b>${Math.round(rate * 100)}%</b></span>`}${st.todo ? `<button class="linkbtn" data-act="filtercat" data-v="da-classificare">${st.todo} da classificare ›</button>` : ''}${!yr && S.ym < nowYm() && (S.months[S.ym] || []).length >= 3 ? `<button class="linkbtn" data-act="recap" data-v="${esc(S.ym)}">✨ Riepilogo del mese ›</button>` : ''}${(() => { const dd = debts(); const tt = round2(dd.reduce((s, d) => s + d.tot, 0)); return tt > 0 ? `<button class="linkbtn" data-act="tab" data-v="acct">👥 Ti devono ${eur0(tt)} ›</button>` : ''; })()}</div>
+    <div class="hero-foot"><span>Ti restano <b>${eur0(left)}</b></span>${rate === null ? '' : `<span>Risparmio <b>${Math.round(rate * 100)}%</b></span>`}${st.todo ? `<button class="linkbtn" data-act="filtercat" data-v="da-classificare">${st.todo} da classificare ›</button>` : ''}${!yr && S.ym < nowYm() && (S.months[S.ym] || []).length >= 3 ? `<button class="linkbtn" data-act="recap" data-v="${esc(S.ym)}">✨ Riepilogo del mese ›</button>` : ''}${(() => { const dd = debts(); const tt = round2(dd.reduce((s, d) => s + d.tot, 0)); return tt > 0.5 ? `<button class="linkbtn" data-act="tab" data-v="acct">👥 Ti devono ${eur0(tt)} ›</button>` : ''; })()}</div>
   </section>`;
   const mult = budgetMonths();
   const entries = Object.entries(st.byCat).filter(([, v]) => v > 0.005).sort((a, b) => b[1] - a[1]);
@@ -1423,6 +1430,8 @@ function txRow(t) {
     t.tr ? `<span class="chip cat">Spostamento</span>` : `<span class="chip cat ${todo ? 'todo' : ''}">${esc(c.n)}</span>`,
     t.auto ? `<span class="chip auto">automatico</span>` : '',
     t.sh ? `<span class="chip shr">👥 tua parte ${eur(-myA(t))}</span>` : '',
+    t.pb ? `<span class="chip shr">👥 pagato da ${esc(t.pb)}</span>` : '',
+    t.c === 'rimborsi' && (t.rbp || t.rb) ? `<span class="chip shr">👥 ${esc(t.rbp || ledgerWho(t) || '')}</span>` : '',
     t.tg ? `<span class="chip tag">#${esc(t.tg)}</span>` : '',
     isDt(t) ? `<span class="chip dt">730</span>` : '',
     t.v ? `<span class="vchk" data-act="vinfo" data-v="${esc(t.id)}" role="button" aria-label="Verificato con estratto conto">✓</span>` : '',
@@ -1709,7 +1718,7 @@ function defaultPayAcct() {
   return main ? main.id : 'cash';
 }
 // Nella spesa il conto si sceglie da una tendina (più compatto)
-const payChips = sel => `<select id="sp-acs" aria-label="Pagato con">${(S.settings.accts || []).map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.n)}</option>`).join('')}<option value="cash" ${sel === 'cash' ? 'selected' : ''}>${hasCashAcct() ? 'Nessun conto' : 'Contanti'}</option></select>`;
+const payChips = sel => `<select id="sp-acs" aria-label="Pagato con">${(S.settings.accts || []).map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.n)}</option>`).join('')}<option value="cash" ${sel === 'cash' ? 'selected' : ''}>${hasCashAcct() ? 'Nessun conto' : 'Contanti'}</option><option value="friend" ${sel === 'friend' ? 'selected' : ''}>👥 Ha pagato un amico</option></select>`;
 function nameList(filter) { return [...new Set(allTx().filter(filter).map(x => x.s))].slice(-80); }
 function sheet(id, inner, labelId) {
   $('#overlay').innerHTML = `<div class="sheet-bg" data-act="close"><div class="sheet" ${id ? `id="${id}"` : ''} role="dialog" aria-modal="true" aria-labelledby="${labelId}" data-stop>${inner}</div></div>`;
@@ -1734,12 +1743,13 @@ function openEdit(id) {
     <div class="grid2"><label class="f">Importo €<input type="text" inputmode="decimal" id="e-a" value="${isNew ? '' : String(Math.abs(t.a)).replace('.', ',')}" placeholder="0,00"></label><label class="f">Data<input type="date" id="e-d" value="${esc(t.d)}"></label></div>
     <label class="f"><span>Categoria<span class="sughint" id="e-hint"></span></span><select id="e-c">${catOptions(t.c)}</select></label>
     <div class="f"><span id="e-acl">${S.ed.sign > 0 ? 'Su quale conto arrivano' : 'Da quale conto escono'}</span><div class="paychips" id="e-pay">${acctChips(S.ed.acct, 'edacct')}</div></div>
+    <div class="pbbox" id="e-rbbox" ${t.c === 'rimborsi' ? '' : 'hidden'}><label class="f"><span>Di chi?</span><input type="text" id="e-rbp" value="${esc(t.rbp || ledgerWho(t) || '')}" placeholder="es. Ilenia" autocomplete="off" autocorrect="off"></label>${friendChips('rbpick')}<p class="sub" style="margin:0">${S.ed.sign > 0 ? 'Soldi che ti ha restituito' : 'Soldi che gli hai dato tu'}: li conto nel saldo con questa persona.</p></div>
     ${extraFields('e', t)}
     ${isNew ? feeBoxHtml('e') : ''}
     <label class="f">Nota<input type="text" id="e-n" value="${esc(t.n || '')}" placeholder="facoltativa"></label>
     <div class="btnrow" style="justify-content:space-between"><span class="btnrow"><button class="btn primary" data-act="save" data-v="${t.id}" data-new="${isNew ? 1 : ''}">Salva</button><button class="btn ghost" data-act="close">Annulla</button></span>
     ${isNew ? '' : `<button class="btn ghost danger" data-act="del" data-v="${t.id}">Elimina</button>`}</div>`, 'sh-t');
-  $('#e-c').addEventListener('change', () => { S.ed.touched = true; $('#e-hint').textContent = ''; edFeeRefresh(); dtAuto('e'); });
+  $('#e-c').addEventListener('change', () => { S.ed.touched = true; $('#e-hint').textContent = ''; edFeeRefresh(); dtAuto('e'); const rb = $('#e-rbbox'); if (rb) rb.hidden = $('#e-c').value !== 'rimborsi'; });
   dtAuto('e');
   setTimeout(() => $(isNew ? '#e-s' : '#e-a').focus(), 30);
 }
@@ -1799,7 +1809,7 @@ function saveEdit(id, isNew) {
   }
   if (n) t.n = n; else delete t.n;
   if (ac) { t.ac = ac; t.k = acctById(ac).n; applyMov(ac, a, d); } else { delete t.ac; t.k = 'Contanti'; }
-  extraSave('e', t);
+  extraSave('e', t); rbpSave(t);
   if (isNew && a < 0) feeSave('e', ac, d, touched);
   try { localStorage.setItem('fp-payacct', ac || 'cash'); } catch (e) {}
   touched.add(ymOf(d)); S.settings.started = true; Store.saveSettings();
@@ -1812,7 +1822,7 @@ function saveImported(id) {
   if (!d || !a) { toast('Inserisci data e importo.'); return; }
   const f = findTx(id); if (!f) return; const t = f.t; const touched = new Set([f.ym]);
   t.a = round2(a); t.c = c; if (n) t.n = n; else delete t.n;
-  extraSave('e', t);
+  extraSave('e', t); rbpSave(t);
   const xs = $('#e-x'); if (xs) { const x = +xs.value; if (x === 1 || x === 2) t.ex = x; else if ('ex' in t) t.ex = 0; }
   moveTx(t, f.ym, d, touched);
   const r = $('#e-r'); const k = norm($('#e-k') && $('#e-k').value);
@@ -1845,7 +1855,7 @@ function openSpend(id) {
   const isNew = !id;
   const t = isNew ? { id: uid(), d: todayStr(), a: 0, s: '', c: 'da-classificare' } : allTx().find(x => x.id === id);
   if (!t) return;
-  S.sp = { acct: isNew ? defaultPayAcct() : (t.ac && acctById(t.ac) ? t.ac : 'cash'), touched: !isNew, isNew };
+  S.sp = { acct: isNew ? defaultPayAcct() : t.pb ? 'friend' : (t.ac && acctById(t.ac) ? t.ac : 'cash'), touched: !isNew, isNew };
   const names = nameList(x => x.m && x.a < 0 && !x.tr && !x.auto);
   sheet('', `<h2 id="sp-t">${isNew ? 'Nuova spesa' : 'Modifica spesa'}</h2>
     ${isNew ? `<div class="quick"><div class="qrow"><label class="sr" for="sp-q">Scrivi veloce</label><input type="text" id="sp-q" placeholder="⚡ Scrivi veloce: pizza 12 satispay" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="qcam" data-act="receipt" aria-label="Leggi da una foto dello scontrino" title="Foto dello scontrino">📷</button></div><p class="sub qpv" id="sp-qpv"></p></div>` : ''}
@@ -1853,6 +1863,7 @@ function openSpend(id) {
     <label class="f"><span>Nome</span><span class="ghostwrap"><input type="text" id="sp-n" value="${esc(t.s)}" placeholder="Bar Centrale" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"><span class="nghost" id="sp-ghost" aria-hidden="true"></span><button type="button" class="gacc" id="sp-gacc" data-act="ghostok" hidden aria-label="Completa il nome">↵</button></span></label>
     <div class="grid2"><label class="f">Importo €<input type="text" inputmode="decimal" id="sp-a" value="${isNew ? '' : String(Math.abs(t.a)).replace('.', ',')}" placeholder="3,20"></label><label class="f">Data<input type="date" id="sp-d" value="${esc(t.d)}"></label></div>
     <div class="grid2"><label class="f"><span>Categoria<span class="sughint" id="sp-hint"></span></span><select id="sp-c">${catOptions(t.c)}</select></label><label class="f"><span>Pagato con</span><span id="sp-pay">${payChips(S.sp.acct)}</span></label></div>
+    <div class="pbbox" id="sp-pbbox" ${S.sp.acct === 'friend' ? '' : 'hidden'}><label class="f"><span>Chi ha pagato per te</span><input type="text" id="sp-pb" value="${esc(t.pb || '')}" placeholder="es. Ilenia" autocomplete="off" autocorrect="off"></label>${friendChips('pbpick')}<p class="sub" style="margin:0">La conto tra le tue spese ma non la tolgo da nessun conto: risulta che devi tu questi soldi a lui o lei.</p></div>
     <div class="spopts" role="group" aria-label="Altre opzioni"><button type="button" class="opt" data-act="spopt" data-v="sh" id="op-sh">👥 Dividi</button><button type="button" class="opt" data-act="spopt" data-v="tg" id="op-tg">#&nbsp;Etichetta</button><button type="button" class="opt" data-act="spopt" data-v="dt" id="op-dt">🧾 730</button></div>
     ${shareFields(t)}
     ${extraFields('sp', t)}
@@ -1880,8 +1891,10 @@ function saveSpend(id, isNew) {
   const amt = Math.abs(num($('#sp-a').value)); const d = $('#sp-d').value; const c = $('#sp-c').value;
   const s = $('#sp-n').value.trim().replace(/\s+/g, ' ').slice(0, 120) || 'Spesa';
   if (!d || !amt) { toast('Inserisci importo e data.'); return; }
+  const pbName = S.sp && S.sp.acct === 'friend' ? (($('#sp-pb') || {}).value || '').trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+  if (S.sp && S.sp.acct === 'friend' && !pbName) { toast('Scrivi chi ha pagato per te.'); $('#sp-pb').focus(); return; }
   startReal();
-  const ac = S.sp && S.sp.acct !== 'cash' && acctById(S.sp.acct) ? S.sp.acct : null;
+  const ac = S.sp && S.sp.acct !== 'cash' && S.sp.acct !== 'friend' && acctById(S.sp.acct) ? S.sp.acct : null;
   const a = -Math.round(amt * 100) / 100; const touched = new Set();
   let t;
   if (isNew) {
@@ -1894,10 +1907,12 @@ function saveSpend(id, isNew) {
     Object.assign(t, { a, s, c });
   }
   if (ac) { t.ac = ac; t.k = acctById(ac).n; applyMov(ac, a, d); } else { delete t.ac; t.k = 'Contanti'; }
+  if (pbName) { t.pb = personName(pbName); t.k = 'Pagato da ' + t.pb; } else delete t.pb;
   const xs = $('#sp-x'); if (xs) { const x = +xs.value; if (x === 1 || x === 2) t.ex = x; else if ('ex' in t) t.ex = 0; }
-  shareSave(t, -a); extraSave('sp', t);
-  const fee = isNew ? feeSave('sp', ac, d, touched) : 0;
-  try { localStorage.setItem('fp-payacct', ac || 'cash'); } catch (e) {}
+  if (t.pb) delete t.sh; else shareSave(t, -a);
+  extraSave('sp', t);
+  const fee = isNew && !t.pb ? feeSave('sp', ac, d, touched) : 0;
+  if (!t.pb) try { localStorage.setItem('fp-payacct', ac || 'cash'); } catch (e) {}
   touched.add(ymOf(d)); S.settings.started = true; Store.saveSettings();
   touched.forEach(m => Store.saveMonth(m));
   closeSheet(); if (isNew) S.ym = ymOf(d); render();
@@ -2241,51 +2256,72 @@ function shareSave(t, tot) {
   const p = pl.p.map(x => { const i = old.findIndex(o => o.r && norm(o.n) === norm(x.n)); if (i < 0) return x; const o = old.splice(i, 1)[0]; return { ...x, r: o.r }; });
   t.sh = { me: pl.me, p };
 }
-// Chi mi deve cosa: tutte le quote ancora aperte, raggruppate per persona
-function debts() {
-  const by = {};
-  allTx().forEach(t => shOpen(t).forEach(p => { const k = norm(p.n); (by[k] = by[k] || { n: p.n, tot: 0, items: [] }).items.push({ t, p }); by[k].tot = round2(by[k].tot + (+p.a || 0)); }));
-  return Object.values(by).filter(x => x.tot > 0.004).sort((a, b) => b.tot - a.tot);
+// Saldo con ogni amico: quote che ti devono (spese divise) − spese che hanno pagato loro per te − rimborsi ricevuti + soldi dati tu
+const personName = n => { const k = norm(n); const known = shNames().concat(allTx().filter(t => t.pb || t.rbp).map(t => t.pb || t.rbp)).find(x => norm(x) === k); return known || n; };
+function ledgerWho(t) {
+  if (t.rbp) return t.rbp; if (!t.rb) return '';
+  const f = findTx(t.rb); const p = f && f.t.sh && f.t.sh.p.find(x => x.r === t.id); return p ? p.n : (String(t.s || '').replace(/^Rimborso da\s+/i, '') || '');
+}
+function ledger() {
+  const by = {}; const P = n => { const k = norm(n); return by[k] = by[k] || { n, tot: 0, items: [] }; };
+  allTx().forEach(t => {
+    if (t.sh && Array.isArray(t.sh.p) && t.a < 0) t.sh.p.forEach(p => { if (!p.n || p.r === 'x') return; const x = P(p.n); x.tot = round2(x.tot + (+p.a || 0)); x.items.push({ d: t.d, s: t.s, a: +p.a || 0, k: 'share', t }); });
+    if (t.pb && t.a < 0) { const x = P(t.pb); x.tot = round2(x.tot + t.a); x.items.push({ d: t.d, s: t.s, a: t.a, k: 'pb', t }); }
+    if (t.c === 'rimborsi' || t.cond) { const w = ledgerWho(t); if (!w) return; const x = P(w); x.tot = round2(x.tot - (t.cond ? -t.a : t.a)); x.items.push({ d: t.d, s: t.s, a: t.cond ? t.a : -t.a, k: t.cond ? 'cond' : t.a > 0 ? 'in' : 'out', t }); }
+  });
+  Object.values(by).forEach(x => x.items.sort((p, q) => q.d.localeCompare(p.d)));
+  return by;
+}
+const debts = () => Object.values(ledger()).filter(x => x.tot > 0.004).sort((a, b) => b.tot - a.tot);
+const friendNames = () => [...new Set(Object.values(ledger()).sort((a, b) => (b.items[0] || {}).d > (a.items[0] || {}).d ? 1 : -1).map(x => x.n))].slice(0, 6);
+const friendChips = act => { const ns = friendNames(); return ns.length ? `<div class="tgchips">${ns.map(n => `<button type="button" class="chip" data-act="${act}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; };
+function rbpSave(t) {
+  const i = $('#e-rbp'); if (!i) return;
+  const v = i.value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (t.c === 'rimborsi' && v) { if (!t.rb || norm(v) !== norm(ledgerWho(t))) { t.rbp = personName(v); } } else if (t.c !== 'rimborsi') delete t.rbp;
 }
 function debtsCard() {
-  const ds = debts(); if (!ds.length) return '';
-  const tot = round2(ds.reduce((s, d) => s + d.tot, 0));
-  return `<section class="card debts" id="debts"><div class="card-head"><h2>Ti devono</h2><span class="big">${eur(tot)}</span></div>
-    <p class="sub" style="margin:-4px 0 8px">Soldi che hai anticipato tu per altri. Quando te li restituiscono tocca la persona: li segno e non contano come entrata.</p>
-    ${ds.map(d => `<button class="debtrow" data-act="debtopen" data-v="${esc(norm(d.n))}"><span class="av">${esc(d.n.slice(0, 1).toUpperCase())}</span><span class="nm">${esc(d.n)}<small>${d.items.length === 1 ? esc(d.items[0].t.s) + ' · ' + esc(fmtDs(d.items[0].t.d)) : d.items.length + ' spese'}</small></span><b>${eur(d.tot)}</b></button>`).join('')}
+  const all = Object.values(ledger()).filter(x => Math.abs(x.tot) > 0.004).sort((a, b) => b.tot - a.tot); if (!all.length) return '';
+  const pos = round2(all.filter(x => x.tot > 0).reduce((s, x) => s + x.tot, 0)), neg = round2(all.filter(x => x.tot < 0).reduce((s, x) => s - x.tot, 0));
+  return `<section class="card debts" id="debts"><div class="card-head"><h2>Conti con gli amici</h2></div>
+    <p class="sub" style="margin:-4px 0 8px">${pos ? `Ti devono <b>${eur(pos)}</b>` : ''}${pos && neg ? ' · ' : ''}${neg ? `devi tu <b>${eur(neg)}</b>` : ''}. Tocca una persona per vedere il dettaglio e segnare i soldi ricevuti o dati.</p>
+    ${all.map(d => { const last = d.items[0]; return `<button class="debtrow" data-act="debtopen" data-v="${esc(norm(d.n))}"><span class="av">${esc(d.n.slice(0, 1).toUpperCase())}</span><span class="nm">${esc(d.n)}<small>${last ? esc(last.s) + ' · ' + esc(fmtDs(last.d)) : ''}</small></span><b class="${d.tot < 0 ? 'neg' : ''}">${d.tot > 0 ? 'ti deve ' : 'devi '}${eur(Math.abs(d.tot))}</b></button>`; }).join('')}
   </section>`;
 }
 function openDebt(key) {
-  const d = debts().find(x => norm(x.n) === key); if (!d) return;
+  const d = ledger()[key]; if (!d) return;
+  const bal = d.tot; const owes = bal > 0;
   S.dbt = { key, acct: lsGet('fp-rbacct') && (acctById(lsGet('fp-rbacct')) || lsGet('fp-rbacct') === 'cash') ? lsGet('fp-rbacct') : defaultPayAcct() };
-  sheet('', `<h2 id="db-t">${esc(d.n)} ti deve ${eur(d.tot)}</h2>
-    <div class="f"><span>Cosa ti ha restituito</span>${d.items.map((it, i) => `<label class="check dbit"><input type="checkbox" class="db-it" data-i="${i}" checked><span>${esc(it.t.s)} · ${esc(fmtDs(it.t.d))}<br><span class="sub">pagata ${eur(-it.t.a)} · sua quota</span></span><b>${eur(it.p.a)}</b></label>`).join('')}</div>
-    <div class="grid2"><label class="f">Data<input type="date" id="db-d" value="${todayStr()}"></label><div class="f"><span>Totale</span><b class="big" id="db-tot">${eur(d.tot)}</b></div></div>
-    <div class="f"><span>Dove sono arrivati i soldi</span><div class="paychips" id="db-pay">${acctChips(S.dbt.acct, 'dbacct')}</div></div>
-    <div class="btnrow" style="justify-content:space-between"><span class="btnrow"><button class="btn primary" data-act="dbsave">Restituiti</button><button class="btn ghost" data-act="close">Annulla</button></span>
-    <button class="btn ghost" data-act="dbforgive">Non me li deve più</button></div>`, 'db-t');
-  document.querySelectorAll('.db-it').forEach(c => c.addEventListener('change', () => { const t = debtSel().reduce((s, x) => s + (+x.p.a || 0), 0); $('#db-tot').textContent = eur(t); }));
+  const lab = { share: 'sua quota', pb: 'ha pagato per te', in: 'ti ha dato', out: 'gli hai dato', cond: 'condonato' };
+  sheet('', `<h2 id="db-t">${esc(d.n)}</h2>
+    <div class="dbbal ${owes ? '' : bal < 0 ? 'neg' : 'zero'}"><span>${Math.abs(bal) < 0.005 ? 'Siete pari' : owes ? 'Ti deve' : 'Devi tu'}</span><b>${eur(Math.abs(bal))}</b></div>
+    <details class="blk" ${d.items.length <= 6 ? 'open' : ''}><summary>Movimenti con ${esc(d.n)} (${d.items.length})</summary>${d.items.slice(0, 30).map(it => `<div class="dbit"><span>${esc(it.s)}<br><span class="sub">${esc(fmtDs(it.d))} · ${lab[it.k]}</span></span><b class="${it.a < 0 ? 'neg' : ''}">${it.a > 0 ? '+' : '−'}${eur(Math.abs(it.a))}</b></div>`).join('')}</details>
+    ${Math.abs(bal) < 0.005 ? '<div class="btnrow"><button class="btn primary" data-act="close">Chiudi</button></div>' : `
+    <h3 class="sh3">${owes ? 'Ti ha dato dei soldi' : 'Gli hai dato dei soldi'}</h3>
+    <div class="grid2"><label class="f">Importo €<input type="text" inputmode="decimal" id="db-a" value="${String(Math.abs(bal)).replace('.', ',')}"></label><label class="f">Data<input type="date" id="db-d" value="${todayStr()}"></label></div>
+    <div class="f"><span>${owes ? 'Dove sono arrivati' : 'Da dove sono usciti'}</span><div class="paychips" id="db-pay">${acctChips(S.dbt.acct, 'dbacct')}</div></div>
+    <div class="btnrow" style="justify-content:space-between"><span class="btnrow"><button class="btn primary" data-act="dbsave">${owes ? 'Ricevuti' : 'Pagati'}</button><button class="btn ghost" data-act="close">Annulla</button></span>
+    ${owes ? '<button class="btn ghost" data-act="dbforgive">Non me li deve più</button>' : ''}</div>`}`, 'db-t');
 }
-function debtSel() { const d = debts().find(x => norm(x.n) === (S.dbt || {}).key); if (!d) return []; return [...document.querySelectorAll('.db-it')].filter(c => c.checked).map(c => d.items[+c.dataset.i]).filter(Boolean); }
 function saveDebt(forgive) {
-  const sel = debtSel(); if (!sel.length) { toast('Scegli almeno una spesa.'); return; }
-  const d = $('#db-d').value || todayStr(); const touched = new Set();
-  const ac = S.dbt.acct !== 'cash' && acctById(S.dbt.acct) ? S.dbt.acct : null; const who = sel[0].p.n;
-  if (forgive) sel.forEach(it => { it.p.r = 'x'; const f = findTx(it.t.id); if (f) touched.add(f.ym); });
-  else {
-    // un rimborso per ogni spesa, così se lo elimini riapro solo quella quota
-    sel.forEach(it => {
-      const id = uid(); const a = round2(+it.p.a || 0);
-      const r = { id, d, a, s: `Rimborso da ${who}`, c: 'rimborsi', m: 1, h: 'man-' + id, rb: it.t.id, n: it.t.s };
-      if (ac) { r.ac = ac; r.k = acctById(ac).n; applyMov(ac, a, d); } else r.k = 'Contanti';
-      (S.months[ymOf(d)] = S.months[ymOf(d)] || []).push(r); touched.add(ymOf(d));
-      it.p.r = id; const f = findTx(it.t.id); if (f) touched.add(f.ym);
-    });
+  const d = ledger()[(S.dbt || {}).key]; if (!d) return; const owes = d.tot > 0;
+  const dt = ($('#db-d') || {}).value || todayStr(); const ym = ymOf(dt);
+  const id = uid(); let t;
+  if (forgive) {
+    const amt = round2(d.tot); if (!(amt > 0)) return;
+    t = { id, d: dt, a: -amt, s: `Quota di ${d.n} non restituita`, c: 'altre-spese', m: 1, h: 'man-' + id, k: 'Nessun conto', rbp: d.n, cond: 1 };
+    if (!catById('altre-spese') || catById('altre-spese').id !== 'altre-spese') t.c = 'da-classificare';
+  } else {
+    const amt = round2(Math.abs(num(($('#db-a') || {}).value))); if (!(amt > 0)) { toast('Scrivi l\'importo.'); return; }
+    const ac = S.dbt.acct !== 'cash' && acctById(S.dbt.acct) ? S.dbt.acct : null; const a = owes ? amt : -amt;
+    t = { id, d: dt, a, s: owes ? `Rimborso da ${d.n}` : `Dato a ${d.n}`, c: 'rimborsi', m: 1, h: 'man-' + id, rbp: d.n };
+    if (ac) { t.ac = ac; t.k = acctById(ac).n; applyMov(ac, a, dt); } else t.k = 'Contanti';
     lsSet('fp-rbacct', ac || 'cash');
   }
-  const tot = round2(sel.reduce((s, it) => s + (+it.p.a || 0), 0));
-  Store.saveSettings(); touched.forEach(m => Store.saveMonth(m)); closeSheet(); render();
-  toast(forgive ? `Ok: ${eur(tot)} ora contano come spesa tua` : `${who} ti ha restituito ${eur(tot)}${ac ? ' · aggiunti a ' + acctById(ac).n : ''}`, true);
+  (S.months[ym] = S.months[ym] || []).push(t);
+  Store.saveSettings(); Store.saveMonth(ym); closeSheet(); render();
+  const left = round2(ledger()[S.dbt.key] ? ledger()[S.dbt.key].tot : 0);
+  toast(forgive ? `Ok: ${eur(-t.a)} ora contano come spesa tua` : Math.abs(left) < 0.005 ? `Fatto: con ${d.n} siete pari` : left > 0 ? `Segnato. ${d.n} ti deve ancora ${eur(left)}` : `Segnato. Ora devi tu ${eur(-left)} a ${d.n}`, true);
 }
 
 /* ---------- Spostamenti tra conti ---------- */
@@ -5110,6 +5146,8 @@ document.addEventListener('click', e => {
     case 'debtopen': openDebt(v); break;
     case 'spopt': spOpt(v); break;
     case 'ghostok': ghostAccept(); break;
+    case 'pbpick': { const i = $('#sp-pb'); if (i) i.value = v; break; }
+    case 'rbpick': { const i = $('#e-rbp'); if (i) i.value = v; break; }
     case 'shpick': { const i = $('#sp-shp'); if (!i) break; const cur = i.value.split(',').map(x => x.trim()).filter(Boolean); if (!cur.some(x => norm(x) === norm(v))) cur.push(v); i.value = cur.join(', '); shareCalc(); break; }
     case 'recap': openRecap(v); break;
     case 'recapgo': closeSheet(); S.ym = v; S.period = 'month'; S.view = 'home'; render(); $('#main').scrollTop = 0; break;
@@ -5170,7 +5208,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (/^(sp|e)-dt$/.test(el.id)) { el.dataset.touched = '1'; return; }
-  if (el.id === 'sp-acs') { if (S.sp) { S.sp.acct = el.value; spFeeRefresh(); } return; }
+  if (el.id === 'sp-acs') { if (S.sp) { S.sp.acct = el.value; spFeeRefresh(); const b = $('#sp-pbbox'); if (b) { b.hidden = el.value !== 'friend'; if (!b.hidden) setTimeout(() => $('#sp-pb').focus(), 30); } } return; }
   if (el.id === 'sp-sh') { shareCalc(); if (el.checked) setTimeout(() => { const p = $('#sp-shp'); if (p) p.focus(); }, 30); return; }
   if (el.id === 'f-pf') { const b = $('#f-pgbox'); if (b) b.hidden = !['m', 'q'].includes(el.value); return; }
   const k = el.dataset.in; if (!k) return;
