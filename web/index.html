@@ -4871,6 +4871,7 @@ async function fxRate(cur, ctx) {
 }
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'web'; } };
 async function findPrice(inv, ctx, last) {
+  if (ctx.srv) { const x = ctx.srv[inv.id]; if (!x || x.err || !(+x.p > 0)) return { st: 'fail', why: x && x.err ? 'Non trovato in rete' + (inv.isin || inv.sym ? '' : ': manca ISIN o simbolo') + '.' : 'Non trovato in rete.' }; const today = todayStr(); return { st: 'ok', p: +x.p, d: isDate(x.d) && x.d <= today ? x.d : today, src: x.src || 'internet' }; }
   const ic = isinCheck(inv.isin); const isin = ic.ok ? ic.s : '';
   const sym = String(inv.sym || '').toUpperCase().trim();
   const isCrypto = inv.str === 'Crypto' || (!isin && !!sym);
@@ -4921,12 +4922,12 @@ async function openPU() {
   if (!invs.length) { toast('Aggiungi prima un investimento.'); return; }
   let mcp = null; try { mcp = window.claude && await window.claude.use('mcp'); } catch (e) {}
   S.mcp = mcp || null;
-  S.pu = { busy: false, done: false, items: invs.map(inv => ({ id: inv.id, st: 'idle', last: lastPrice(inv) })), auto: !!mcp, fatal: mcp ? '' : 'Qui la ricerca automatica non è disponibile.', ok: 0, credits: 0 };
+  // fuori da Claude i prezzi li prende il nostro server (Cloudflare): FT, justETF, CoinGecko, cambio BCE
+  S.pu = { busy: false, done: false, items: invs.map(inv => ({ id: inv.id, st: 'idle', last: lastPrice(inv) })), auto: true, srv: !mcp, fatal: '', ok: 0, credits: 0 };
   const lr = puLastRun();
-  if (!mcp) S.pu.items.forEach(x => x.st = 'manual');
-  else if (lr && lr.by === 'app' && Date.now() - lr.t < 6 * 3600000) S.pu.recent = lr.t;
+  if (lr && lr.by === 'app' && Date.now() - lr.t < (mcp ? 6 : 1) * 3600000) S.pu.recent = lr.t;
   renderPU();
-  if (mcp && !S.pu.recent) runPU();
+  if (!S.pu.recent) runPU();
 }
 function puEst() { const n = S.pu.items.length; const usd = (S.settings.invs || []).some(i => /^(USD|GBP|CHF)$/i.test(String(i.info && i.info.valuta || ''))); return n + (usd ? 1 : 0); }
 async function runPU() {
@@ -4935,7 +4936,14 @@ async function runPU() {
   P.items.forEach(x => { if (x.st !== 'ok' && x.st !== 'saved') { x.st = 'wait'; x.why = ''; } });
   renderPU();
   const ctx = { credits: 0, fx: {} };
-  const queue = P.items.filter(x => x.st === 'wait'); let fatal = '';
+  if (P.srv) {
+    const list = P.items.filter(x => x.st === 'wait').map(x => { const inv = S.settings.invs.find(i => i.id === x.id) || {}; return { id: inv.id, isin: inv.isin || '', sym: inv.sym || '', str: inv.str || '', cur: (inv.info && inv.info.valuta) || '' }; });
+    try {
+      const r = await fetch('/api/prezzi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: list }) });
+      if (!r.ok) throw new Error(r.status); ctx.srv = (await r.json()).res || {};
+    } catch (e) { ctx.srv = {}; P.fatal = navigator.onLine === false ? 'Sei offline: riprova quando hai internet.' : 'Il servizio dei prezzi non risponde: riprova tra poco.'; }
+  }
+  const queue = P.items.filter(x => x.st === 'wait'); let fatal = P.fatal || '';
   const worker = async () => {
     while (queue.length) {
       const it = queue.shift(); const inv = S.settings.invs.find(i => i.id === it.id); if (!inv) continue;
@@ -4994,9 +5002,9 @@ function puRow(it) { const el = document.getElementById('pu-' + it.id); if (el) 
 function puHead() {
   const P = S.pu; if (!P) return '';
   const nMan = P.items.filter(x => x.st === 'manual').length;
-  if (P.busy) return `<span class="spin" aria-hidden="true"></span> Cerco i valori di oggi su siti affidabili (FT, justETF, CoinGecko)… ${P.items.filter(x => !['wait', 'run'].includes(x.st)).length} di ${P.items.length}`;
-  if (P.recent) return `Hai aggiornato i valori ${Math.max(1, Math.round((Date.now() - P.recent) / 60000))} minuti fa${(Date.now() - P.recent) > 3600000 ? ` (${Math.round((Date.now() - P.recent) / 3600000)} ore)` : ''}. Ogni aggiornamento usa circa ${puEst()} crediti del tuo account Firecrawl: i fondi cambiano valore una volta al giorno.`;
-  if (P.done) return `${P.ok ? `Aggiornati ${P.ok} ${P.ok === 1 ? 'valore' : 'valori'}.` : 'Nessun valore nuovo.'}${nMan ? ` ${nMan === 1 ? 'Uno va inserito' : nMan + ' vanno inseriti'} a mano.` : ''} ${P.credits ? `Crediti Firecrawl usati: circa ${P.credits}.` : ''}`;
+  if (P.busy) return `<span class="spin" aria-hidden="true"></span> Cerco i valori di oggi su siti affidabili (Financial Times, justETF, CoinGecko)… ${P.items.filter(x => !['wait', 'run'].includes(x.st)).length} di ${P.items.length}`;
+  if (P.recent) return `Hai aggiornato i valori ${Math.max(1, Math.round((Date.now() - P.recent) / 60000))} minuti fa${(Date.now() - P.recent) > 3600000 ? ` (${Math.round((Date.now() - P.recent) / 3600000)} ore)` : ''}. ${P.srv ? 'I fondi cambiano valore una volta al giorno, le crypto di continuo.' : `Ogni aggiornamento usa circa ${puEst()} crediti del tuo account Firecrawl: i fondi cambiano valore una volta al giorno.`}`;
+  if (P.done) return `${P.ok ? `Aggiornati ${P.ok} ${P.ok === 1 ? 'valore' : 'valori'}.` : 'Nessun valore nuovo.'}${nMan ? ` ${nMan === 1 ? 'Uno va inserito' : nMan + ' vanno inseriti'} a mano.` : ''} ${P.fatal ? esc(P.fatal) : ''} ${P.credits ? `Crediti Firecrawl usati: circa ${P.credits}.` : ''}`;
   if (!P.auto) return `${esc(P.fatal || 'La ricerca automatica non è disponibile.')} Puoi scrivere tu il valore di ogni quota, oppure leggerli da uno screenshot della banca.`;
   return '';
 }
