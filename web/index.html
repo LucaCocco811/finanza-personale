@@ -2338,10 +2338,11 @@ function openXfer(id, from) {
     <div class="f"><span>A</span><div class="paychips" id="xf-to">${acctChips(S.xf.to, 'xfto', { noCash: true, not: S.xf.from })}</div></div>
     <div class="grid2"><label class="f">Importo €<input type="text" inputmode="decimal" id="xf-a" value="${t ? String(Math.abs(t.a)).replace('.', ',') : ''}" placeholder="100,00"></label><label class="f">Data<input type="date" id="xf-d" value="${esc(t ? t.d : todayStr())}"></label></div>
     <label class="f">Nota<input type="text" id="xf-n" value="${esc(t && t.n || '')}" placeholder="facoltativa, es. ricarica carta"></label>
-    ${feeBoxHtml('xf')}
+    ${feeBoxHtml('xf', true)}
     <div class="btnrow" style="justify-content:space-between"><span class="btnrow"><button class="btn primary" data-act="xfsave" data-v="${t ? t.id : ''}">${t ? 'Salva' : 'Sposta'}</button><button class="btn ghost" data-act="close">Annulla</button></span>
     ${t ? `<button class="btn ghost danger" data-act="del" data-v="${t.id}">Elimina</button>` : ''}</div>`, 'xf-t');
-  if (t) { const f = feeOf(t.id); const inp = $('#xf-fee'); if (inp) { inp.value = f ? String(-f.a).replace('.', ',') : ''; inp.dataset.touched = '1'; } }
+  if (t) { const f = feeOf(t.id); const inp = $('#xf-fee'); if (inp) { inp.value = f ? String(-f.a).replace('.', ',') : ''; inp.dataset.touched = '1'; } const w = $('#xf-feew'); if (w && f) { w.value = f.ac && f.ac === t.ac2 ? 'to' : 'from'; w.dataset.touched = '1'; } }
+  { const w = $('#xf-feew'); if (w) w.addEventListener('change', () => { w.dataset.touched = '1'; xfFeeSub(); }); }
   xfFeeRefresh();
   setTimeout(() => $('#xf-a').focus(), 30);
 }
@@ -2368,7 +2369,7 @@ function saveXfer(id) {
   Object.assign(t, { a: -amt, ac: A.id, ac2: B.id, k: A.n, s: n || (t.top ? t.s : `Da ${A.n} a ${B.n}`) }); if (n) t.n = n; else delete t.n;
   if (t.top) { applyBal(A.id, -amt); applyBal(B.id, amt); } else { applyMov(A.id, -amt, d); applyMov(B.id, amt, d); }
   if (id) dropFee(t.id, touched); // in modifica rifaccio la commissione con il valore nuovo
-  const fee = feeSave('xf', A.id, d, touched, t.id);
+  const fw = $('#xf-feew'); const fee = feeSave('xf', A.id, d, touched, t.id, fw && fw.value === 'to' ? B.id : A.id);
   touched.add(ymOf(d)); S.settings.started = true; Store.saveSettings(); touched.forEach(m => Store.saveMonth(m));
   closeSheet(); render(); toast(`${id ? 'Spostamento aggiornato' : `Spostati ${eur(amt)} da ${A.n} a ${B.n}`}${fee ? ` · più ${eur(fee)} di commissione` : ''}`, true);
 }
@@ -4302,8 +4303,8 @@ function feeKindFor(name, cat, destType) {
   return null;
 }
 function feeMem(ac, kind) { const f = S.settings.fees && S.settings.fees[ac || 'cash']; return f && typeof f === 'object' && kind in f ? +f[kind] : null; }
-function feeBoxHtml(px) {
-  return `<div class="feebox" id="${px}-feebox" hidden><label class="f"><span id="${px}-feel">Commissione €</span><input type="text" inputmode="decimal" id="${px}-fee" placeholder="0,00"></label><span class="sub">Se la banca ti fa pagare una commissione la salvo come spesa a parte, in Tasse e commissioni. Lascia vuoto se non c'è.</span></div>`;
+function feeBoxHtml(px, who) {
+  return `<div class="feebox" id="${px}-feebox" hidden><label class="f"><span id="${px}-feel">Commissione €</span><input type="text" inputmode="decimal" id="${px}-fee" placeholder="0,00"></label>${who ? `<label class="f">Come la paghi<select id="${px}-feew"><option value="from">Esce in più dal conto di partenza</option><option value="to">Arriva di meno sul conto di arrivo</option></select></label>` : ''}<span class="sub" id="${px}-feesub">Se la banca ti fa pagare una commissione la salvo come spesa a parte, in Tasse e commissioni. Lascia vuoto se non c'è.</span></div>`;
 }
 const FEE_LABEL = { prel: 'Commissione del prelievo €', bon: 'Commissione del bonifico €', ric: 'Commissione della ricarica €', xf: 'Commissione €' };
 const FEE_NAME = { prel: 'Commissione prelievo', bon: 'Commissione bonifico', ric: 'Commissione ricarica', xf: 'Commissione spostamento' };
@@ -4316,13 +4317,15 @@ function feeRefresh(px, kind, ac, mk) {
   const m = feeMem(ac, mk || kind); inp.value = m ? String(m).replace('.', ',') : '';
 }
 // Salva la commissione come movimento a parte e la ricorda per la prossima volta
-function feeSave(px, ac, d, touched, fp) {
+function feeSave(px, ac, d, touched, fp, payAc) {
   const box = $('#' + px + '-feebox'); if (!box || box.hidden || !box.dataset.kind) return 0;
   const kind = box.dataset.kind; const mk = box.dataset.mk || kind; const inp = $('#' + px + '-fee'); const fee = round2(Math.abs(num(inp ? inp.value : '')));
   S.settings.fees = S.settings.fees && typeof S.settings.fees === 'object' ? S.settings.fees : {};
   const k = ac || 'cash'; S.settings.fees[k] = S.settings.fees[k] && typeof S.settings.fees[k] === 'object' ? S.settings.fees[k] : {};
   S.settings.fees[k][mk] = fee;
+  const wSel = $('#' + px + '-feew'); if (wSel) S.settings.fees[k]['w:' + mk] = wSel.value === 'to' ? 1 : 0;
   if (!fee) return 0;
+  if (payAc !== undefined) ac = payAc; // conto da cui si scala davvero (per gli spostamenti può essere quello di arrivo)
   const id = uid(); const t = { id, d, a: -fee, s: FEE_NAME[kind] || FEE_NAME.xf, c: feeCat(), m: 1, h: 'man-' + id, fee: 1, k: ac && acctById(ac) ? acctById(ac).n : 'Contanti' };
   if (fp) t.fp = fp; // collegata al movimento che l'ha generata
   if (ac && acctById(ac)) { t.ac = ac; applyMov(ac, -fee, d); }
@@ -4334,7 +4337,17 @@ function edFeeRefresh() { if (!S.ed || !S.ed.isNew) return; feeRefresh('e', S.ed
 function xfFeeRefresh() {
   if (!S.xf) return; const B = acctById(S.xf.to);
   const kind = !B ? 'xf' : B.t === 'card' ? 'ric' : (feeKindFor('', '', B.t) || 'xf');
-  feeRefresh('xf', kind, S.xf.from, B ? kind + ':' + B.id : kind);
+  const mk = B ? kind + ':' + B.id : kind;
+  feeRefresh('xf', kind, S.xf.from, mk);
+  const w = $('#xf-feew'); if (w && !w.dataset.touched) w.value = feeMem(S.xf.from, 'w:' + mk) ? 'to' : 'from';
+  xfFeeSub();
+}
+function xfFeeSub() {
+  const w = $('#xf-feew'), el = $('#xf-feesub'); if (!w || !el || !S.xf) return;
+  const A = acctById(S.xf.from), B = acctById(S.xf.to); if (!A || !B) return;
+  el.textContent = w.value === 'to'
+    ? `Es. sposti 70 €: da ${A.n} escono 70 €, su ${B.n} arrivano 70 € meno la commissione. La salvo come spesa a parte, in Tasse e commissioni.`
+    : `Es. sposti 70 €: da ${A.n} escono 70 € più la commissione, su ${B.n} arrivano 70 €. La salvo come spesa a parte, in Tasse e commissioni.`;
 }
 // Commissione già registrata per uno spostamento (le nuove sono collegate; le vecchie no)
 const feeOf = id => allTx().find(x => x.fee && x.fp === id);
