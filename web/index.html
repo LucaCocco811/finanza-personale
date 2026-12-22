@@ -616,6 +616,9 @@ button.cv-out:hover small, button.cv-out[aria-expanded="true"] small { color: va
 .purow { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface-2); font-size: 14px; }
 .purow.st-confirm { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .purow.st-ok, .purow.st-saved { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+.puhd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.puedit { border: 0; background: none; font-size: 16px; cursor: pointer; padding: 2px 4px; border-radius: 8px; line-height: 1; }
+.puedit:hover { background: var(--surface-3); }
 .purow-in { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .purow-in .f { flex: 1 1 120px; margin: 0; }
 .pust .chip { margin-right: 2px; }
@@ -5028,7 +5031,8 @@ function puRowHtml(it) {
   const today = todayStr();
   const extra = it.st === 'confirm' ? `<span class="btnrow"><button class="btn small primary" data-act="puyes" data-v="${esc(it.id)}">Sì, usalo</button><button class="btn small ghost" data-act="puno" data-v="${esc(it.id)}">No, lo scrivo io</button></span>`
     : it.st === 'manual' ? `<span class="purow-in"><label class="f"><span class="sr">Valore di una quota in euro</span><input type="text" inputmode="decimal" id="pum-p-${esc(it.id)}" placeholder="${it.last ? String(it.last.p).replace('.', ',') : 'es. 12,34'}"></label><label class="f"><span class="sr">Data del valore</span><input type="date" id="pum-d-${esc(it.id)}" value="${today}" max="${today}"></label><button class="btn small" data-act="pumsave" data-v="${esc(it.id)}">Salva</button></span>` : '';
-  return `<div class="purow st-${it.st}" id="pu-${esc(it.id)}"><b>${esc(inv.n)}</b><span class="pust">${puStatus(it, inv)}</span>${extra}</div>`;
+  const pen = ['idle', 'ok', 'saved', 'same'].includes(it.st) ? `<button class="puedit" data-act="puedit" data-v="${esc(it.id)}" aria-label="Scrivi tu il valore di ${esc(inv.n)}" title="Scrivi tu il valore">✏️</button>` : '';
+  return `<div class="purow st-${it.st}" id="pu-${esc(it.id)}"><span class="puhd"><b>${esc(inv.n)}</b>${pen}</span><span class="pust">${puStatus(it, inv)}</span>${extra}</div>`;
 }
 function puRow(it) { const el = document.getElementById('pu-' + it.id); if (el) el.outerHTML = puRowHtml(it); const h = $('#pu-head'); if (h) h.innerHTML = puHead(); }
 function puHead() {
@@ -5111,6 +5115,7 @@ document.addEventListener('click', e => {
     case 'puyes': puDecide(v, true); break;
     case 'puno': puDecide(v, false); break;
     case 'pumsave': puManual(v); break;
+    case 'puedit': { const it = S.pu && S.pu.items.find(x => x.id === v); if (it) { it.st = 'manual'; it.why = ''; puRow(it); const i = document.getElementById('pum-p-' + v); if (i) i.focus(); } break; }
     case 'brecalc': { const ch = autoBudget(true); render(); toast(budgetProposal() ? (ch ? 'Budget automatici aggiornati' : 'I budget automatici sono già aggiornati') : 'Servono almeno 2 mesi completi di dati', true); break; }
     case 'bresetauto': { delete S.settings.budgets[v]; if (S.settings.bAuto) delete S.settings.bAuto[v]; autoBudget(true); render(); toast('Budget di nuovo automatico', true); break; }
     case 'acctopen': S.acctOpen = v; render(); $('#main').scrollTop = 0; break;
