@@ -1699,11 +1699,30 @@ function applyBal(acId, delta) {
 function applyMov(acId, delta, d) {
   applyBal(acId, delta);
   const a = acctById(acId); if (!a || !a.top || a.top.mode === 'add' || !delta || !isDate(d)) return;
-  const next = allTx().filter(t => t.top === a.id && t.ac2 === a.id && !t.v && t.pd > d).sort(byDate)[0];
-  if (!next) return;
-  const f = findTx(next.id); if (!f) return;
-  const old = -f.t.a, amt = round2(Math.max(0, old - delta)); if (Math.abs(amt - old) < 0.005) return;
-  f.t.a = -amt; applyBal(f.t.ac, -(amt - old)); applyBal(a.id, amt - old); Store.saveMonth(f.ym);
+  topupRecalc(a, d);
+}
+// Ricalcola le ricariche "fino a X €" dopo il giorno d, in ordine: ognuna riporta il saldo a X
+// guardando il saldo del giorno prima. Se una ricarica era stata saltata (saldo già a X) e ora
+// serve, la creo nel suo giorno, invece di far pagare tutto alla ricarica successiva.
+function topupRecalc(a, d) {
+  const p = a.top; const src = acctById(p && p.from); if (!p || p.mode === 'add' || !src || src.id === a.id || !(+p.amt > 0)) return;
+  const until = isDate(p.last) ? p.last : todayStr(); const touched = new Set();
+  for (const pd of topupDates(a, until)) {
+    if (pd <= d) continue;
+    const ex = allTx().find(t => t.top === a.id && t.ac2 === a.id && t.pd === pd);
+    if (ex && ex.v) continue; // confermata dall'estratto conto: non la tocco
+    const old = ex ? -ex.a : 0;
+    const amt = round2(Math.max(0, +p.amt - acctBalanceAt(a, addDays(pd, -1))));
+    if (Math.abs(amt - old) < 0.005 && (ex || amt < 0.01)) continue;
+    if (!ex && amt < 0.01) continue;
+    if (ex) { const f = findTx(ex.id); if (!f) continue; touched.add(f.ym); if (amt < 0.01) S.months[f.ym] = S.months[f.ym].filter(x => x.id !== ex.id); else f.t.a = -amt; }
+    else {
+      const t = { id: uid(), d: pd, a: -amt, s: `Ricarica automatica ${a.n}`, c: 'giroconti', m: 1, tr: 1, auto: 1, top: a.id, pd, ac: src.id, ac2: a.id, k: src.n, h: 'top-' + a.id + '-' + pd };
+      (S.months[ymOf(pd)] = S.months[ymOf(pd)] || []).push(t); touched.add(ymOf(pd));
+    }
+    applyBal(src.id, -(amt - old)); applyBal(a.id, amt - old);
+  }
+  touched.forEach(m => Store.saveMonth(m));
 }
 // Chip dei conti: "cash" vuol dire contanti non registrati (o nessun conto) e non tocca i saldi
 function acctChips(sel, act, opts = {}) {
